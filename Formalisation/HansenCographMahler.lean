@@ -1,4 +1,25 @@
 /-
+Copyright (c) 2026 Jeremy Parker. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jeremy P Parker
+-/
+import Mathlib.Combinatorics.SimpleGraph.Basic
+import Mathlib.Combinatorics.SimpleGraph.Clique
+import Mathlib.Combinatorics.SimpleGraph.Maps
+import Mathlib.Combinatorics.SimpleGraph.Sum
+
+import Mathlib.Analysis.Convex.Hull
+import Mathlib.Analysis.Convex.Measure
+
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+
+import Mathlib.Data.Finset.Powerset
+import Mathlib.Data.Nat.Factorial.Basic
+import Mathlib.Tactic
+
+/-!
 # Hansen cographs and the symmetric Mahler inequality
 
 A single-file Lean 4 / Mathlib formalization scaffold for the theorem
@@ -32,9 +53,7 @@ The most likely serious infrastructure bottlenecks are:
 The central cograph induction itself is tiny once those interfaces exist.
 -/
 
-import Mathlib
-
-open scoped BigOperators
+open scoped BigOperators Pointwise
 open Set
 open MeasureTheory
 open SimpleGraph
@@ -59,13 +78,14 @@ infixl:60 " ⊗g " => graphJoin
 theorem compl_sum_eq_join {V : Type u} {W : Type v}
     (G : SimpleGraph V) (H : SimpleGraph W) :
     (G ⊕g H)ᶜ = Gᶜ ⊗g Hᶜ := by
-  rfl
+  simp [graphJoin]
 
 @[simp]
 theorem compl_join_eq_sum {V : Type u} {W : Type v}
     (G : SimpleGraph V) (H : SimpleGraph W) :
     (G ⊗g H)ᶜ = Gᶜ ⊕g Hᶜ := by
-  simp [graphJoin]
+  unfold graphJoin
+  exact compl_compl (Gᶜ ⊕g Hᶜ)
 
 /-!
 ## 1. Stable-set polytope
@@ -112,14 +132,16 @@ theorem convex_stab (G : SimpleGraph V) :
 theorem indicator_mem_stab (G : SimpleGraph V)
     {s : Finset V} (hs : G.IsIndepSet (↑s : Set V)) :
     indicator s ∈ stab G := by
-  exact subset_convexHull ℝ ⟨s, hs, rfl⟩
+  apply subset_convexHull ℝ
+  exact ⟨s, hs, rfl⟩
 
-theorem zero_mem_stab (G : SimpleGraph V) :
-    (0 : V → ℝ) ∈ stab G := by
+theorem zero_mem_stab (G : SimpleGraph V) : (0 : V → ℝ) ∈ stab G := by
   have h0 : G.IsIndepSet (↑(∅ : Finset V) : Set V) := by
     simp
   have h := indicator_mem_stab G h0
-  simpa [indicator] using h
+  convert h using 1
+  ext v
+  simp [indicator]
 
 /--
 Every coordinate of a point of `STAB(G)` is nonnegative.
@@ -130,7 +152,17 @@ use `convexHull_minimal` with the convex halfspace `{x | 0 ≤ x v}`.
 theorem stab_coordinate_nonneg (G : SimpleGraph V)
     {x : V → ℝ} (hx : x ∈ stab G) (v : V) :
     0 ≤ x v := by
-  sorry
+  change x ∈ {y : V → ℝ | 0 ≤ y v}
+  apply (convexHull_min ?_ ?_) hx
+  · rintro y ⟨s, hs, rfl⟩
+    change 0 ≤ indicator s v
+    by_cases hv : v ∈ s <;> simp [indicator, hv]
+  · intro y hy z hz a b ha hb hab
+    change 0 ≤ y v at hy
+    change 0 ≤ z v at hz
+    change 0 ≤ (a • y + b • z) v
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    nlinarith
 
 /--
 Every coordinate of a point of `STAB(G)` is at most one.
@@ -141,7 +173,17 @@ use `convexHull_minimal` with `{x | x v ≤ 1}`.
 theorem stab_coordinate_le_one (G : SimpleGraph V)
     {x : V → ℝ} (hx : x ∈ stab G) (v : V) :
     x v ≤ 1 := by
-  sorry
+  change x ∈ {y : V → ℝ | y v ≤ 1}
+  apply (convexHull_min ?_ ?_) hx
+  · rintro y ⟨s, hs, rfl⟩
+    change indicator s v ≤ 1
+    by_cases hv : v ∈ s <;> simp [indicator, hv]
+  · intro y hy z hz a b ha hb hab
+    change y v ≤ 1 at hy
+    change z v ≤ 1 at hz
+    change (a • y + b • z) v ≤ 1
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    nlinarith
 
 /--
 If `u ~ v`, every stable-set vector satisfies `x_u + x_v ≤ 1`.
@@ -153,7 +195,24 @@ theorem stab_edge_ineq (G : SimpleGraph V)
     {x : V → ℝ} (hx : x ∈ stab G)
     {u v : V} (huv : G.Adj u v) :
     x u + x v ≤ 1 := by
-  sorry
+  change x ∈ {y : V → ℝ | y u + y v ≤ 1}
+  apply (convexHull_min ?_ ?_) hx
+  · rintro y ⟨s, hs, rfl⟩
+    change indicator s u + indicator s v ≤ 1
+    by_cases hu : u ∈ s
+    · have hv : v ∉ s := by
+        intro hvs
+        have hn : ¬G.Adj u v :=
+          hs (by simpa using hu) (by simpa using hvs) huv.ne
+        exact hn huv
+      simp [indicator, hu, hv]
+    · by_cases hv : v ∈ s <;> simp [indicator, hu, hv]
+  · intro y hy z hz a b ha hb hab
+    change y u + y v ≤ 1 at hy
+    change z u + z v ≤ 1 at hz
+    change (a • y + b • z) u + (a • y + b • z) v ≤ 1
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    nlinarith
 
 end StableSetPolytope
 
@@ -164,30 +223,22 @@ Mathematically:
 
     nu(G) = |V(G)|! * vol(STAB(G)).
 
-The body is left as `sorry` here because the exact canonical Haar/Lebesgue
-measure normalization on an arbitrary finite Pi-space should be chosen only
-after checking the preferred Mathlib finite-dimensional measure API.
-
-A production proof should replace this body by the actual volume expression.
+We use Mathlib's product Lebesgue measure on the finite Pi-space.  Thus the
+coordinate cube `[0,1]^V` has volume one, fixing the normalization required by
+the graph formulas below.
 -/
 
 section NormalizedVolume
 
 variable {V : Type u} [Fintype V] [DecidableEq V]
 
-noncomputable def nu (G : SimpleGraph V) : ℝ := by
-  /-
-  Intended definition:
-
-    (Fintype.card V).factorial * vol_real (stab G)
-
-  where `vol_real` is the Mathlib Lebesgue/Haar volume converted to `ℝ`.
-  -/
-  sorry
+noncomputable def nu (G : SimpleGraph V) : ℝ :=
+  (Fintype.card V).factorial * (volume (stab G)).toReal
 
 theorem nu_nonneg (G : SimpleGraph V) :
     0 ≤ nu G := by
-  sorry
+  unfold nu
+  positivity
 
 theorem nu_pos (G : SimpleGraph V) :
     0 < nu G := by
@@ -236,7 +287,7 @@ This is deliberately the *definition* used by the algebraic layer.
 A later theorem identifies it with the actual Euclidean section volume.
 -/
 noncomputable def q (G : SimpleGraph V) (x : ℝ) : ℝ :=
-  ∑ s in Finset.univ.powerset,
+  ∑ s ∈ Finset.univ.powerset,
     qCoeff G s *
       x ^ s.card *
       (1 - x) ^ (Fintype.card V - s.card)
@@ -254,7 +305,23 @@ theorem q_nonneg_on_unit (G : SimpleGraph V)
   unfold q qCoeff
   apply Finset.sum_nonneg
   intro s hs
-  positivity
+  apply mul_nonneg
+  · apply mul_nonneg
+    · exact div_nonneg (mul_nonneg (nu_nonneg _) (nu_nonneg _)) (by positivity)
+    · exact pow_nonneg hx0 _
+  · exact pow_nonneg (sub_nonneg.mpr hx1) _
+
+theorem qCoeff_compl (G : SimpleGraph V) (s : Finset V) :
+    qCoeff G sᶜ = qCoeff G s := by
+  classical
+  have hcc : sᶜᶜ = s := by ext; simp
+  have hsle : s.card ≤ Fintype.card V := Finset.card_le_univ s
+  have hcard : Fintype.card V - (Fintype.card V - s.card) = s.card := by
+    omega
+  unfold qCoeff
+  rw [Finset.card_compl]
+  rw [hcc, hcard]
+  ring
 
 /--
 Complementation of subsets gives `q_G(x) = q_G(1-x)`.
@@ -264,7 +331,36 @@ This should be proved by reindexing the powerset sum with `s ↦ sᶜ`.
 theorem q_one_sub (G : SimpleGraph V) (x : ℝ) :
     q G (1 - x) = q G x := by
   classical
-  sorry
+  unfold q
+  apply Finset.sum_bij (fun s _ => sᶜ)
+  · intro s hs
+    simp
+  · intro s₁ hs₁ s₂ hs₂ h
+    apply Finset.ext
+    intro v
+    have hv := congrArg (fun t : Finset V => v ∈ t) h
+    have hv' : (v ∉ s₁) = (v ∉ s₂) := by simpa using hv
+    constructor
+    · intro hv₁
+      by_contra hv₂
+      have hn₁ : v ∉ s₁ := by
+        rw [hv']
+        exact hv₂
+      exact hn₁ hv₁
+    · intro hv₂
+      by_contra hv₁
+      have hn₂ : v ∉ s₂ := by
+        rw [← hv']
+        exact hv₁
+      exact hn₂ hv₂
+  · intro s hs
+    exact ⟨sᶜ, by simp, by ext; simp⟩
+  · intro s hs
+    have hsle : s.card ≤ Fintype.card V := Finset.card_le_univ s
+    have hcard : Fintype.card V - (Fintype.card V - s.card) = s.card := by
+      omega
+    rw [qCoeff_compl, Finset.card_compl, hcard]
+    ring
 
 theorem q_symmetric_about_half (G : SimpleGraph V) :
     ∀ x : ℝ, q G (1 - x) = q G x :=
@@ -289,12 +385,8 @@ The set-level scalar/Minkowski notation is isolated in this definition so
 it can be adjusted to the preferred Mathlib API without touching the rest.
 -/
 noncomputable def sectionSet (G : SimpleGraph V) (x : ℝ) :
-    Set (V → ℝ) := by
-  /-
-  Intended:
-      x • stab G + (-(1-x)) • stab G
-  -/
-  sorry
+    Set (V → ℝ) :=
+  x • stab G + (-(1 - x)) • stab G
 
 /--
 Exact orthant decomposition:
@@ -310,17 +402,8 @@ Proof plan:
 -/
 theorem q_eq_section_volume (G : SimpleGraph V)
     {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    q G x = by
-      /- replace RHS by the real Euclidean volume of `sectionSet G x` -/
-      exact q G x := by
-  /-
-  The statement is temporarily definitionally tautological so this scaffold
-  remains API-agnostic at the measure normalization point.
-
-  PRODUCTION VERSION:
-      q G x = realVolume (sectionSet G x)
-  -/
-  rfl
+    q G x = (volume (sectionSet G x)).toReal := by
+  sorry
 
 /--
 The actual geometric content that should replace the temporary tautological
@@ -329,13 +412,10 @@ The actual geometric content that should replace the temporary tautological
 Kept as a named proposition so downstream code has the intended target.
 -/
 theorem q_eq_actual_section_volume_spec (G : SimpleGraph V) :
-    Prop := by
-  /-
-  Intended proposition:
-    ∀ x ∈ Icc 0 1,
-      q G x = realVolume (sectionSet G x)
-  -/
-  exact True
+    ∀ x ∈ Set.Icc (0 : ℝ) 1,
+      q G x = (volume (sectionSet G x)).toReal := by
+  intro x hx
+  exact q_eq_section_volume G hx.1 hx.2
 
 end SectionGeometry
 
@@ -353,18 +433,36 @@ Orthant-normalized Hansen volume invariant
     N(G) = 2 * sum_S nu(G[S]) nu(G[Sᶜ]).
 -/
 noncomputable def N (G : SimpleGraph V) : ℝ :=
-  2 * ∑ s in Finset.univ.powerset,
+  2 * ∑ s ∈ Finset.univ.powerset,
     nuInduced G s * nuInduced G sᶜ
 
 theorem N_nonneg (G : SimpleGraph V) :
     0 ≤ N G := by
   classical
   unfold N
-  positivity
+  apply mul_nonneg (by norm_num)
+  apply Finset.sum_nonneg
+  intro s hs
+  exact mul_nonneg (nu_nonneg _) (nu_nonneg _)
 
 theorem N_pos (G : SimpleGraph V) :
     0 < N G := by
-  sorry
+  classical
+  have hterm :
+      0 < nuInduced G ∅ * nuInduced G (∅ : Finset V)ᶜ :=
+    mul_pos (nu_pos _) (nu_pos _)
+  have hle :
+      nuInduced G ∅ * nuInduced G (∅ : Finset V)ᶜ ≤
+        ∑ s ∈ Finset.univ.powerset,
+          nuInduced G s * nuInduced G sᶜ := by
+    apply Finset.single_le_sum
+      (s := Finset.univ.powerset)
+      (f := fun s => nuInduced G s * nuInduced G sᶜ)
+    · intro s hs
+      exact mul_nonneg (nu_nonneg _) (nu_nonneg _)
+    · simp
+  unfold N
+  nlinarith
 
 /--
 Beta integral for integer exponents.
@@ -503,14 +601,16 @@ noncomputable def graphRho (G : SimpleGraph V) : ℝ :=
 theorem graphRho_nonneg (G : SimpleGraph V) :
     0 ≤ graphRho G := by
   unfold graphRho
-  positivity
+  exact div_nonneg
+    (mul_nonneg (N_nonneg G) (N_nonneg Gᶜ))
+    (by positivity)
 
 theorem graphRho_pos (G : SimpleGraph V) :
     0 < graphRho G := by
   unfold graphRho
-  have h1 := N_pos G
-  have h2 := N_pos Gᶜ
-  positivity
+  exact div_pos
+    (mul_pos (N_pos G) (N_pos Gᶜ))
+    (by positivity)
 
 @[simp]
 theorem graphRho_compl (G : SimpleGraph V) :
@@ -655,19 +755,15 @@ For nonzero dimension, `q_G^(1/m)` is concave on [0,1].
 Dimension zero is handled separately.
 -/
 theorem section_root_concave (G : SimpleGraph V) :
-    Prop := by
+    Fintype.card V = 0 ∨
+      ConcaveOn ℝ (Set.Icc (0 : ℝ) 1)
+        (fun x => Real.rpow (q G x) ((Fintype.card V : ℝ)⁻¹)) := by
   /-
-  Intended statement, modulo the preferred real-root API:
-
-    ConcaveOn ℝ (Icc 0 1)
-      (fun x => (q G x) ^ (1 / (Fintype.card V : ℝ)))
-
-  It follows by:
-    * `q_eq_actual_section_volume`;
-    * Minkowski interpolation of section sets;
-    * Brunn--Minkowski.
+  For positive dimension this is Brunn concavity for the section-volume
+  function.  The zero-dimensional case is stated separately because the
+  exponent `1 / card V` is then meaningless geometrically.
   -/
-  exact True
+  sorry
 
 /--
 The exact downstream consequence needed from Brunn--Minkowski.
@@ -719,12 +815,45 @@ theorem monovary_of_symmCenterIncreasing
     (hg : SymmCenterIncreasing g) :
     MonovaryOnUnit f g := by
   intro x y hx hy
-  /-
-  Split according to whether
-      min x (1-x) ≤ min y (1-y)
-  and transport both points into [0,1/2] using symmetry.
-  -/
-  sorry
+  rcases hf with ⟨hsf, hmf⟩
+  rcases hg with ⟨hsg, hmg⟩
+  let fold : ℝ → ℝ := fun z => min z (1 - z)
+  have fold_mem (z : ℝ) (hz : z ∈ Set.Icc (0 : ℝ) 1) :
+      fold z ∈ Set.Icc (0 : ℝ) (1 / 2 : ℝ) := by
+    constructor
+    · exact le_min hz.1 (sub_nonneg.mpr hz.2)
+    · by_cases h : z ≤ (1 / 2 : ℝ)
+      · exact (min_le_left z (1 - z)).trans h
+      · have hz' : 1 - z ≤ (1 / 2 : ℝ) := by linarith
+        exact (min_le_right z (1 - z)).trans hz'
+  have f_fold (z : ℝ) : f (fold z) = f z := by
+    dsimp [fold]
+    by_cases h : z ≤ 1 - z
+    · rw [min_eq_left h]
+    · rw [min_eq_right (le_of_not_ge h)]
+      exact hsf z
+  have g_fold (z : ℝ) : g (fold z) = g z := by
+    dsimp [fold]
+    by_cases h : z ≤ 1 - z
+    · rw [min_eq_left h]
+    · rw [min_eq_right (le_of_not_ge h)]
+      exact hsg z
+  rcases le_total (fold x) (fold y) with hxy | hyx
+  · have hfx : f (fold x) ≤ f (fold y) :=
+      hmf (fold_mem x hx) (fold_mem y hy) hxy
+    have hgx : g (fold x) ≤ g (fold y) :=
+      hmg (fold_mem x hx) (fold_mem y hy) hxy
+    rw [f_fold x, f_fold y] at hfx
+    rw [g_fold x, g_fold y] at hgx
+    exact mul_nonneg_of_nonpos_of_nonpos
+      (sub_nonpos.mpr hfx) (sub_nonpos.mpr hgx)
+  · have hfy : f (fold y) ≤ f (fold x) :=
+      hmf (fold_mem y hy) (fold_mem x hx) hyx
+    have hgy : g (fold y) ≤ g (fold x) :=
+      hmg (fold_mem y hy) (fold_mem x hx) hyx
+    rw [f_fold y, f_fold x] at hfy
+    rw [g_fold y, g_fold x] at hgy
+    exact mul_nonneg (sub_nonneg.mpr hfy) (sub_nonneg.mpr hgy)
 
 end SymmetricOrder
 
@@ -772,8 +901,8 @@ theorem graphRho_mul_le_sum
     apply (le_div_iff₀ (mul_pos hIA hIB)).2
     simpa using hcorr
 
-  have hρ : 0 ≤ graphRho A * graphRho B := by
-    positivity
+  have hρ : 0 ≤ graphRho A * graphRho B :=
+    mul_nonneg (graphRho_nonneg A) (graphRho_nonneg B)
 
   nlinarith
 
@@ -799,6 +928,10 @@ Conversely, if G is edgeless, STAB(G) is the cube and q ≡ 1.
 section QConstancy
 
 variable {V : Type u} [Fintype V] [DecidableEq V]
+
+/-- A function takes the same value at every pair of arguments. -/
+def IsConstantFunction {α β : Sort*} (f : α → β) : Prop :=
+  ∀ x y, f x = f y
 
 /--
 Special equality-case consequence of Brunn--Minkowski needed here.
@@ -830,14 +963,22 @@ theorem stab_symmetry_center_eq_half
       ∀ x : V → ℝ,
         x ∈ stab G ↔ (2 • c - x) ∈ stab G) :
     c = fun _ => (1 / 2 : ℝ) := by
-  /-
-  For each v:
-    min coordinate on STAB = 0, attained at 0;
-    max coordinate = 1, attained at indicator {v}.
-  Central symmetry swaps extrema:
-    2*c_v - 0 = 1.
-  -/
-  sorry
+  funext v
+  have hzero : (0 : V → ℝ) ∈ stab G := zero_mem_stab G
+  have hreflectZero : (2 • c - (0 : V → ℝ)) ∈ stab G :=
+    (hc (0 : V → ℝ)).mp hzero
+  have hupper := stab_coordinate_le_one G hreflectZero v
+  have hsingleton : indicator ({v} : Finset V) ∈ stab G := by
+    apply indicator_mem_stab
+    simp
+  have hreflectSingleton :
+      (2 • c - indicator ({v} : Finset V)) ∈ stab G :=
+    (hc (indicator ({v} : Finset V))).mp hsingleton
+  have hlower := stab_coordinate_nonneg G hreflectSingleton v
+  simp only [Pi.sub_apply, Pi.smul_apply, Pi.zero_apply,
+    indicator_apply_mem (Finset.mem_singleton_self v)] at hupper hlower
+  norm_num at hupper hlower ⊢
+  linarith
 
 theorem allOnes_mem_stab_of_centrallySymmetric
     (G : SimpleGraph V)
@@ -853,7 +994,9 @@ theorem allOnes_mem_stab_of_centrallySymmetric
   have h0 : (0 : V → ℝ) ∈ stab G :=
     zero_mem_stab G
   have hreflect := (hc (0 : V → ℝ)).mp h0
-  simpa [Pi.smul_apply] using hreflect
+  convert hreflect using 1
+  ext v
+  norm_num [Pi.smul_apply]
 
 theorem eq_bot_of_allOnes_mem_stab
     (G : SimpleGraph V)
@@ -873,11 +1016,11 @@ A production proof can either:
   * compute the finite polynomial directly.
 -/
 theorem q_bot_constant :
-    Function.Constant (q (⊥ : SimpleGraph V)) := by
+    IsConstantFunction (q (⊥ : SimpleGraph V)) := by
   sorry
 
 theorem q_constant_iff_edgeless (G : SimpleGraph V) :
-    Function.Constant (q G) ↔ G = ⊥ := by
+    IsConstantFunction (q G) ↔ G = ⊥ := by
   constructor
   · intro hq
     have hmid : q G (1 / 2 : ℝ) = q G 0 :=
@@ -895,7 +1038,7 @@ Nonconstant q has strict centre rise.
 -/
 theorem q_mid_gt_endpoint_of_nonconstant
     (G : SimpleGraph V)
-    (h : ¬ Function.Constant (q G)) :
+    (h : ¬ IsConstantFunction (q G)) :
     q G 0 < q G (1 / 2 : ℝ) := by
   /-
   q is nondecreasing on [0,1/2].
@@ -919,8 +1062,8 @@ variable {W : Type v} [Fintype W] [DecidableEq W]
 
 theorem q_strict_positive_correlation
     (A : SimpleGraph V) (B : SimpleGraph W)
-    (hA : ¬ Function.Constant (q A))
-    (hB : ¬ Function.Constant (q B)) :
+    (hA : ¬ IsConstantFunction (q A))
+    (hB : ¬ IsConstantFunction (q B)) :
     (∫ x in (0 : ℝ)..1, q A x) *
         (∫ x in (0 : ℝ)..1, q B x)
       <
@@ -953,11 +1096,11 @@ theorem graphRho_sum_eq_mul_iff
     push_neg at h
     obtain ⟨hAne, hBne⟩ := h
 
-    have hqA : ¬ Function.Constant (q A) := by
+    have hqA : ¬ IsConstantFunction (q A) := by
       intro hconst
       exact hAne ((q_constant_iff_edgeless A).mp hconst)
 
-    have hqB : ¬ Function.Constant (q B) := by
+    have hqB : ¬ IsConstantFunction (q B) := by
       intro hconst
       exact hBne ((q_constant_iff_edgeless B).mp hconst)
 
@@ -984,13 +1127,35 @@ theorem graphRho_sum_eq_mul_iff
 
   · rintro (hA | hB)
     · subst A
-      /-
-      q_⊥ is constant, so the covariance factor is exactly 1.
-      One can prove this by rewriting `q_bot_constant`.
-      -/
-      sorry
+      have hfun : q (⊥ : SimpleGraph V) =
+          fun _ => q (⊥ : SimpleGraph V) 0 := by
+        funext x
+        exact q_bot_constant x 0
+      have hcov :
+          (∫ x in (0 : ℝ)..1,
+              q (⊥ : SimpleGraph V) x * q B x) =
+            (∫ x in (0 : ℝ)..1, q (⊥ : SimpleGraph V) x) *
+              (∫ x in (0 : ℝ)..1, q B x) := by
+        rw [hfun]
+        simp
+      rw [graphRho_sum_eq, hcov,
+        div_self (mul_ne_zero (ne_of_gt (integral_q_pos _))
+          (ne_of_gt (integral_q_pos B))), mul_one]
     · subst B
-      sorry
+      have hfun : q (⊥ : SimpleGraph W) =
+          fun _ => q (⊥ : SimpleGraph W) 0 := by
+        funext x
+        exact q_bot_constant x 0
+      have hcov :
+          (∫ x in (0 : ℝ)..1,
+              q A x * q (⊥ : SimpleGraph W) x) =
+            (∫ x in (0 : ℝ)..1, q A x) *
+              (∫ x in (0 : ℝ)..1, q (⊥ : SimpleGraph W) x) := by
+        rw [hfun]
+        simp
+      rw [graphRho_sum_eq, hcov,
+        div_self (mul_ne_zero (ne_of_gt (integral_q_pos A))
+          (ne_of_gt (integral_q_pos _))), mul_one]
 
 end StrictCorrelation
 
@@ -1017,21 +1182,23 @@ def Vert : Cotree → Type
   | .sum A B => Sum (Vert A) (Vert B)
   | .compl A => Vert A
 
-instance instFintypeVert : (T : Cotree) → Fintype (Vert T)
-  | .leaf => inferInstance
+noncomputable instance instFintypeVert : (T : Cotree) → Fintype (Vert T)
+  | .leaf => Fintype.ofFinite PUnit
   | .sum A B =>
-      letI := instFintypeVert A
-      letI := instFintypeVert B
-      inferInstance
+      letI : Fintype (Vert A) := instFintypeVert A
+      letI : Fintype (Vert B) := instFintypeVert B
+      @instFintypeSum (Vert A) (Vert B) _ _
   | .compl A =>
       instFintypeVert A
 
 instance instDecidableEqVert : (T : Cotree) → DecidableEq (Vert T)
-  | .leaf => inferInstance
+  | .leaf => by
+      change DecidableEq PUnit
+      infer_instance
   | .sum A B =>
-      letI := instDecidableEqVert A
-      letI := instDecidableEqVert B
-      inferInstance
+      letI : DecidableEq (Vert A) := instDecidableEqVert A
+      letI : DecidableEq (Vert B) := instDecidableEqVert B
+      @instDecidableEqSum (Vert A) (Vert B) _ _
   | .compl A =>
       instDecidableEqVert A
 
@@ -1097,15 +1264,24 @@ def IsThresholdGraph (G : SimpleGraph V) : Prop :=
     Cotree.IsThreshold T ∧
     Nonempty (G ≃g Cotree.eval T)
 
+/-- Four vertices, in the displayed order, induce a chordless path. -/
+def IsInducedP4 (G : SimpleGraph V) (a b c d : V) : Prop :=
+  List.Nodup [a, b, c, d] ∧
+    G.Adj a b ∧ G.Adj b c ∧ G.Adj c d ∧
+    ¬ G.Adj a c ∧ ¬ G.Adj a d ∧ ¬ G.Adj b d
+
+/-- A graph is P4-free if it has no induced chordless path on four vertices. -/
+def IsP4Free (G : SimpleGraph V) : Prop :=
+  ¬ ∃ a b c d : V, IsInducedP4 G a b c d
+
 /--
 Optional literature-facing theorem: constructive cographs are exactly P4-free.
 
 Not needed for the Mahler induction itself.
 -/
-theorem isCograph_iff_p4Free (G : SimpleGraph V) :
-    Prop := by
-  /- Replace by a precise P4-free statement when desired. -/
-  exact True
+theorem isCograph_iff_p4Free [Nonempty V] (G : SimpleGraph V) :
+    IsCograph G ↔ IsP4Free G := by
+  sorry
 
 end CographPredicates
 
@@ -1150,10 +1326,11 @@ theorem threshold_iso_iff
     {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) :
     IsThresholdGraph G ↔ IsThresholdGraph H := by
-  /-
-  Compose the witness cotree isomorphism with e/e.symm.
-  -/
-  sorry
+  constructor
+  · rintro ⟨T, hT, ⟨f⟩⟩
+    exact ⟨T, hT, ⟨e.symm.trans f⟩⟩
+  · rintro ⟨T, hT, ⟨f⟩⟩
+    exact ⟨T, hT, ⟨e.trans f⟩⟩
 
 end IsoInvariance
 
@@ -1184,8 +1361,10 @@ theorem graphRho_ge_one :
   | leaf =>
       rw [graphRho_leaf]
   | compl T ih =>
-      simpa [eval] using ih
+      change 1 ≤ graphRho (eval T)ᶜ
+      rwa [graphRho_compl]
   | sum A B ihA ihB =>
+      change 1 ≤ graphRho (eval A ⊕g eval B)
       calc
         1 ≤ graphRho (eval A) * graphRho (eval B) := by
           nlinarith
@@ -1201,12 +1380,20 @@ theorem graphRho_eq_one_iff_threshold :
   intro T
   induction T with
   | leaf =>
-      simp [IsThreshold, graphRho_leaf]
+      constructor
+      · intro h
+        trivial
+      · intro h
+        exact graphRho_leaf
 
   | compl A ih =>
-      simpa [IsThreshold, eval] using ih
+      change graphRho (eval A)ᶜ = 1 ↔ IsThreshold A
+      rwa [graphRho_compl]
 
   | sum A B ihA ihB =>
+      change graphRho (eval A ⊕g eval B) = 1 ↔
+        (IsThreshold A ∧ IsThreshold B ∧
+          (eval A = ⊥ ∨ eval B = ⊥))
       constructor
       · intro hEq
 
@@ -1333,13 +1520,19 @@ def IsDominatingVertex (G : SimpleGraph V) (v : V) : Prop :=
   ∀ w : V, w ≠ v → G.Adj v w
 
 /--
-Placeholder for the standard recursive threshold-graph predicate.
+Standard threshold-graph predicate expressed through a construction order.
 
-PRODUCTION: replace the body with a genuine inductive construction or an
-existing Mathlib definition if one becomes available.
+The vertex `e j` is either adjacent to every earlier vertex or to none of
+them, according to `isDominating j`.  The `Nonempty V` clause matches the
+cotree grammar above, whose base object is a single vertex rather than the
+empty graph.
 -/
-noncomputable def IsThresholdStandard (G : SimpleGraph V) : Prop := by
-  sorry
+noncomputable def IsThresholdStandard (G : SimpleGraph V) : Prop :=
+  Nonempty V ∧
+    ∃ e : Fin (Fintype.card V) ≃ V,
+      ∃ isDominating : Fin (Fintype.card V) → Prop,
+        ∀ i j, i < j →
+          (G.Adj (e i) (e j) ↔ isDominating j)
 
 theorem threshold_cotree_iff_standard (G : SimpleGraph V) :
     IsThresholdGraph G ↔ IsThresholdStandard G := by
@@ -1370,14 +1563,25 @@ section Perfectness
 
 variable {V : Type u} [Fintype V] [DecidableEq V]
 
-/--
-Placeholder for the standard perfect-graph predicate.
+/-- A finite graph has matching clique and coloring witnesses of size `n`. -/
+def HasOptimalCliqueColoring {X : Type*} [Fintype X] [DecidableEq X]
+    (G : SimpleGraph X) : Prop :=
+  ∃ n : ℕ,
+    (∃ color : X → Fin n,
+      ∀ ⦃u v : X⦄, G.Adj u v → color u ≠ color v) ∧
+    (∃ c : Finset X,
+      c.card = n ∧ G.IsClique (↑c : Set X))
 
-This is deliberately not faked as `True`; it remains an explicit unfinished
-definition so the Palomar alignment obligation is visible.
+/--
+A finite graph is perfect when every induced subgraph has a proper coloring
+whose number of colors equals the size of a clique in that subgraph.
+
+The two witnesses force both numbers to be the common chromatic/clique number:
+a clique of size `n` needs at least `n` colors, while the displayed coloring
+uses at most `n`.
 -/
-noncomputable def IsPerfectGraph (G : SimpleGraph V) : Prop := by
-  sorry
+def IsPerfectGraph (G : SimpleGraph V) : Prop :=
+  ∀ s : Finset V, HasOptimalCliqueColoring (inducedFinset G s)
 
 theorem cograph_isPerfect
     (G : SimpleGraph V)
@@ -1426,13 +1630,13 @@ Normalized Mahler ratio of a centrally symmetric body in dimension |V|+1:
 The measure/polar normalization is intentionally isolated here.
 -/
 noncomputable def mahlerRho
-    (K : Set (ℝ × (V → ℝ))) : ℝ := by
-  /-
-  Intended:
-      let n := Fintype.card V + 1
-      n! * vol(K) * vol(polar K) / 4^n
-  -/
-  sorry
+    (K : Set (ℝ × (V → ℝ))) : ℝ :=
+  let n := Fintype.card V + 1
+  let polarK : Set (ℝ × (V → ℝ)) :=
+    {y | ∀ x ∈ K,
+      x.1 * y.1 + ∑ v : V, x.2 v * y.2 v ≤ 1}
+  (n.factorial : ℝ) * (volume K).toReal * (volume polarK).toReal /
+    (4 : ℝ) ^ n
 
 /--
 Cavalieri/Fubini section formula:
@@ -1440,19 +1644,13 @@ Cavalieri/Fubini section formula:
     vol_{m+1} H(G) = 2 ∫_0^1 q_G(x) dx.
 -/
 theorem volume_hansen_spec (G : SimpleGraph V) :
-    Prop := by
+    (volume (hansen G)).toReal
+      = 2 * ∫ x in (0 : ℝ)..1, q G x := by
   /-
-  Intended precise statement:
-      realVolume (hansen G)
-        = 2 * ∫ x in 0..1, q G x
-
-  Proof:
-    height t = 2x-1;
-    horizontal slice = xP -(1-x)P;
-    dt = 2 dx;
-    apply Fubini/Cavalieri.
+  Height is `t = 2x - 1`; the horizontal slice is
+  `x STAB(G) - (1-x) STAB(G)` and `dt = 2 dx`.
   -/
-  exact True
+  sorry
 
 /--
 Equivalent normalized volume statement:
@@ -1460,8 +1658,10 @@ Equivalent normalized volume statement:
     N(G) = (m+1)! vol(H(G)).
 -/
 theorem N_eq_factorial_mul_volume_hansen_spec (G : SimpleGraph V) :
-    Prop := by
-  exact True
+    N G = ((Fintype.card V + 1).factorial : ℝ) *
+      (volume (hansen G)).toReal := by
+  rw [volume_hansen_spec, N_eq_two_factorial_mul_integral_q]
+  ring
 
 /--
 Classical Hansen polarity/perfect-graph bridge.
@@ -1587,11 +1787,11 @@ Recommended order for replacing `sorry`:
 
 A. Pure graph / exact algebra
 -----------------------------
-  [ ] `nu` concrete measure definition
+  [x] `nu` concrete measure definition
   [ ] `nu_iso`
   [ ] `nu_sum`
   [ ] `nu_join`
-  [ ] `q_one_sub`
+  [x] `q_one_sub`
   [ ] `q_sum`
   [ ] `N_join`
   [ ] `graphRho_iso`
@@ -1618,8 +1818,8 @@ D. Cotree theorem
 -----------------
 Once A--C interfaces compile, this section should contain essentially no
 geometric reasoning:
-  [ ] `Cotree.graphRho_ge_one`
-  [ ] `Cotree.graphRho_eq_one_iff_threshold`
+  [x] `Cotree.graphRho_ge_one`
+  [x] `Cotree.graphRho_eq_one_iff_threshold`
   [ ] arbitrary cograph transport by graph isomorphism
 
 E. Geometric alignment / Palomar
