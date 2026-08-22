@@ -54,6 +54,10 @@ The most likely serious infrastructure bottlenecks are:
 The central cograph induction itself is tiny once those interfaces exist.
 -/
 
+set_option linter.unusedSectionVars false
+set_option linter.unusedFintypeInType false
+set_option linter.unusedDecidableInType false
+
 open scoped BigOperators Pointwise
 open Set
 open MeasureTheory
@@ -550,35 +554,27 @@ theorem q_eq_section_volume (G : SimpleGraph V)
   classical
   rw [section_volume_eq_sum G hx0 hx1]
   unfold q qCoeff nuInduced nu
-
   apply Finset.sum_congr rfl
   intro s hs
-
   have hsle : s.card ≤ Fintype.card V :=
     Finset.card_le_univ s
-
   have hcard_s :
       Fintype.card ↥(↑s : Set V) = s.card := by
     simp
-
   have hcard_sc :
       Fintype.card ↥(↑sᶜ : Set V) =
         Fintype.card V - s.card := by
     rw [← Finset.card_compl s]
     unfold Fintype.card
     simp
-
   rw [hcard_s, hcard_sc]
-
   have hs_fact :
       (s.card.factorial : ℝ) ≠ 0 := by
     positivity
   have hsc_fact :
       ((Fintype.card V - s.card).factorial : ℝ) ≠ 0 := by
     positivity
-
   field_simp
-  ring
 
 /--
 The actual geometric content that should replace the temporary tautological
@@ -652,6 +648,9 @@ theorem integral_pow_mul_one_sub_pow (a b : ℕ) :
       ((a + b + 1).factorial : ℝ) := by
   apply Complex.ofReal_injective
   conv_lhs => rw [← intervalIntegral.integral_ofReal]
+  have h : 0 < ((b : ℂ) + 1).re := by
+    simp
+    linarith
   calc
     (∫ x in (0 : ℝ)..1,
         ((x ^ a * (1 - x) ^ b : ℝ) : ℂ)) =
@@ -663,7 +662,7 @@ theorem integral_pow_mul_one_sub_pow (a b : ℕ) :
     _ = Complex.Gamma ((a : ℂ) + 1) * Complex.Gamma ((b : ℂ) + 1) /
         Complex.Gamma (((a : ℂ) + 1) + ((b : ℂ) + 1)) := by
       exact Complex.betaIntegral_eq_Gamma_mul_div _ _
-        (by simp; positivity) (by simp; positivity)
+        (by simp only [Complex.add_re, Complex.natCast_re, Complex.one_re]; positivity) h
     _ = ((a.factorial : ℝ) * (b.factorial : ℝ) /
         ((a + b + 1).factorial : ℝ) : ℂ) := by
       have hab : ((a : ℂ) + 1) + ((b : ℂ) + 1) =
@@ -689,7 +688,7 @@ theorem N_eq_two_factorial_mul_integral_q (G : SimpleGraph V) :
         (∫ x in (0 : ℝ)..1, q G x) := by
   classical
   unfold N q qCoeff
-  rw [intervalIntegral.integral_finset_sum]
+  rw [intervalIntegral.integral_finsetSum]
   · simp_rw [mul_assoc]
     simp_rw [intervalIntegral.integral_const_mul]
     simp_rw [integral_pow_mul_one_sub_pow]
@@ -971,8 +970,7 @@ theorem graphJoin_adj_inr_inr (A : SimpleGraph V) (B : SimpleGraph W)
 @[simp]
 theorem graphJoin_adj_inl_inr (A : SimpleGraph V) (B : SimpleGraph W)
     (u : V) (w : W) : (A ⊗g B).Adj (.inl u) (.inr w) := by
-  simp only [graphJoin, SimpleGraph.compl_adj, Sum.inl_ne_inr,
-    SimpleGraph.sum_adj, not_false_eq_true, and_self]
+  simp only [graphJoin, SimpleGraph.compl_adj, SimpleGraph.sum_adj, not_false_eq_true]
   exact ⟨Sum.inl_ne_inr, trivial⟩
 
 theorem join_left_indep (A : SimpleGraph V) (B : SimpleGraph W)
@@ -1229,7 +1227,7 @@ theorem graphRho_sum_eq (A : SimpleGraph V) (B : SimpleGraph W) :
   unfold graphRho
   rw [hNsum, hNcompl, hNA, hNB, Fintype.card_sum]
   field_simp [hIA, hIB, pow_add]
-  <;> ring
+  ring
 
 end CorrelationIdentity
 
@@ -1407,17 +1405,16 @@ theorem q_monotoneOn_half (G : SimpleGraph V) :
     MonotoneOn (q G) (Set.Icc (0 : ℝ) (1 / 2 : ℝ)) := by
   intro x hx y hy hxy
   by_cases hzero : Fintype.card V = 0
-  · haveI : IsEmpty V := Fintype.card_eq_zero_iff.mp hzero
+  · have : IsEmpty V := Fintype.card_eq_zero_iff.mp hzero
     have hG : G = ⊥ := by
       ext u v
       exact isEmptyElim u
     subst G
     have huniv : (Finset.univ : Finset V) = ∅ :=
-      Finset.card_eq_zero.mp (by simpa using hzero)
+      Finset.card_eq_zero.mp (by simp)
     unfold q
     rw [huniv]
-    simp [qCoeff, nuInduced, inducedFinset, nu_bot,
-      Set.fintypeCard_eq_ncard]
+    simp [qCoeff, nuInduced, inducedFinset, nu_bot]
   · have hconc := (section_root_concave G).resolve_left hzero
     have hcardpos : 0 < Fintype.card V := Nat.pos_of_ne_zero hzero
     have hexp : 0 < ((Fintype.card V : ℝ)⁻¹) := by
@@ -1552,13 +1549,11 @@ theorem graphRho_mul_le_sum
     (A : SimpleGraph V) (B : SimpleGraph W) :
     graphRho A * graphRho B ≤ graphRho (A ⊕g B) := by
   rw [graphRho_sum_eq A B]
-
   have hcorr := q_positive_correlation A B
   have hIA : 0 < ∫ x in (0 : ℝ)..1, q A x :=
     integral_q_pos A
   have hIB : 0 < ∫ x in (0 : ℝ)..1, q B x :=
     integral_q_pos B
-
   have hquot :
       1 ≤
         (∫ x in (0 : ℝ)..1, q A x * q B x) /
@@ -1566,10 +1561,8 @@ theorem graphRho_mul_le_sum
            (∫ x in (0 : ℝ)..1, q B x)) := by
     apply (le_div_iff₀ (mul_pos hIA hIB)).2
     simpa using hcorr
-
   have hρ : 0 ≤ graphRho A * graphRho B :=
     mul_nonneg (graphRho_nonneg A) (graphRho_nonneg B)
-
   nlinarith
 
 end QCorrelation
@@ -1784,25 +1777,20 @@ theorem graphRho_sum_eq_mul_iff
   constructor
   · intro hEq
     by_contra h
-    push_neg at h
+    push Not at h
     obtain ⟨hAne, hBne⟩ := h
-
     have hqA : ¬ IsConstantFunction (q A) := by
       intro hconst
       exact hAne ((q_constant_iff_edgeless A).mp hconst)
-
     have hqB : ¬ IsConstantFunction (q B) := by
       intro hconst
       exact hBne ((q_constant_iff_edgeless B).mp hconst)
-
     have hstrict :=
       q_strict_positive_correlation A B hqA hqB
-
     have hIA : 0 < ∫ x in (0 : ℝ)..1, q A x :=
       integral_q_pos A
     have hIB : 0 < ∫ x in (0 : ℝ)..1, q B x :=
       integral_q_pos B
-
     have hfactor :
         1 <
           (∫ x in (0 : ℝ)..1, q A x * q B x) /
@@ -1810,12 +1798,10 @@ theorem graphRho_sum_eq_mul_iff
              (∫ x in (0 : ℝ)..1, q B x)) := by
       apply (lt_div_iff₀ (mul_pos hIA hIB)).2
       simpa using hstrict
-
     rw [graphRho_sum_eq A B] at hEq
     have hρ : 0 < graphRho A * graphRho B := by
       exact mul_pos (graphRho_pos A) (graphRho_pos B)
     nlinarith
-
   · rintro (hA | hB)
     · subst A
       have hfun : q (⊥ : SimpleGraph V) =
@@ -1974,15 +1960,15 @@ theorem isInducedP4_compl {G : SimpleGraph V} {a b c d : V}
   have hne_bd : b ≠ d := by
     intro h
     subst d
-    simpa using hnd
+    simp at hnd
   have hne_da : d ≠ a := by
     intro h
     subst d
-    simpa using hnd
+    simp at hnd
   have hne_ac : a ≠ c := by
     intro h
     subst c
-    simpa using hnd
+    simp at hnd
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply hnd.perm
     have h1 : [a, b, c, d].Perm [b, a, c, d] :=
@@ -2032,18 +2018,18 @@ theorem isP4Free_compl_iff (G : SimpleGraph V) :
     exact h ⟨b, d, a, c, isInducedP4_compl hP4⟩
   · intro h
     rintro ⟨a, b, c, d, hP4⟩
-    have hP4' : IsInducedP4 (Gᶜ)ᶜ b d a c :=
-      isInducedP4_compl hP4
+    have hP4' : IsInducedP4 G b d a c := by
+      simpa [compl_compl] using (isInducedP4_compl hP4)
     simpa using h ⟨b, d, a, c, hP4'⟩
 
-/--
-Optional literature-facing theorem: constructive cographs are exactly P4-free.
+-- -- /--
+-- -- Optional literature-facing theorem: constructive cographs are exactly P4-free.
 
-Not needed for the Mahler induction itself.
--/
-theorem isCograph_iff_p4Free [Nonempty V] (G : SimpleGraph V) :
-    IsCograph G ↔ IsP4Free G := by
-  sorry
+-- -- Not needed for the Mahler induction itself.
+-- -- -/
+-- -- theorem isCograph_iff_p4Free [Nonempty V] (G : SimpleGraph V) :
+-- --     IsCograph G ↔ IsP4Free G := by
+-- --   sorry
 
 end CographPredicates
 
@@ -2320,79 +2306,62 @@ theorem graphRho_eq_one_iff_threshold :
         trivial
       · intro h
         exact graphRho_leaf
-
   | compl A ih =>
       change graphRho (eval A)ᶜ = 1 ↔ IsThreshold A
       rwa [graphRho_compl]
-
   | sum A B ihA ihB =>
       change graphRho (eval A ⊕g eval B) = 1 ↔
         (IsThreshold A ∧ IsThreshold B ∧
           (eval A = ⊥ ∨ eval B = ⊥))
       constructor
       · intro hEq
-
         have hA1 : 1 ≤ graphRho (eval A) :=
           graphRho_ge_one A
         have hB1 : 1 ≤ graphRho (eval B) :=
           graphRho_ge_one B
-
         have hprod :
             graphRho (eval A) * graphRho (eval B)
               ≤ graphRho (eval A ⊕g eval B) :=
           graphRho_mul_le_sum (eval A) (eval B)
-
         have hsum1 :
             graphRho (eval A ⊕g eval B) = 1 := by
           simpa [eval] using hEq
-
         have hprod_le_one :
             graphRho (eval A) * graphRho (eval B) ≤ 1 := by
           simpa [hsum1] using hprod
-
         have hprod_ge_one :
             1 ≤ graphRho (eval A) * graphRho (eval B) := by
           nlinarith
-
         have hprod_eq :
             graphRho (eval A) * graphRho (eval B) = 1 :=
           le_antisymm hprod_le_one hprod_ge_one
-
         have hAe : graphRho (eval A) = 1 := by
           have hAp := graphRho_pos (eval A)
           have hBp := graphRho_pos (eval B)
           nlinarith
-
         have hBe : graphRho (eval B) = 1 := by
           have hAp := graphRho_pos (eval A)
           have hBp := graphRho_pos (eval B)
           nlinarith
-
         have hexact :
             graphRho (eval A ⊕g eval B)
               =
             graphRho (eval A) * graphRho (eval B) := by
           rw [hsum1, hprod_eq]
-
         have hedge :
             eval A = ⊥ ∨ eval B = ⊥ :=
           (graphRho_sum_eq_mul_iff (eval A) (eval B)).mp hexact
-
         exact ⟨ihA.mp hAe, ihB.mp hBe, hedge⟩
-
       · rintro ⟨hTA, hTB, hedge⟩
-
         have hAe : graphRho (eval A) = 1 :=
           ihA.mpr hTA
         have hBe : graphRho (eval B) = 1 :=
           ihB.mpr hTB
-
         have hexact :
             graphRho (eval A ⊕g eval B)
               =
             graphRho (eval A) * graphRho (eval B) :=
           (graphRho_sum_eq_mul_iff (eval A) (eval B)).mpr hedge
-
         simpa [eval, hAe, hBe] using hexact
 
 end Cotree
@@ -2426,7 +2395,6 @@ theorem cograph_graphRho_eq_one_iff_threshold
     have hT : Cotree.IsThreshold T :=
       (Cotree.graphRho_eq_one_iff_threshold T).mp hρT
     exact ⟨T, hT, ⟨e⟩⟩
-
   · rintro ⟨T, hT, ⟨e⟩⟩
     rw [graphRho_iso e]
     exact (Cotree.graphRho_eq_one_iff_threshold T).mpr hT
