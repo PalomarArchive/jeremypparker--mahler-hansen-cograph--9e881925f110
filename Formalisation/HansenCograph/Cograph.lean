@@ -6,6 +6,11 @@ Authors: Jeremy P Parker
 import Formalisation.HansenCograph.Correlation
 import Mathlib.Combinatorics.SimpleGraph.Clique
 import Mathlib.Combinatorics.SimpleGraph.Maps
+import Mathlib.Combinatorics.SimpleGraph.Sum
+import Mathlib.Data.Fintype.Sum
+import Mathlib.Data.Fin.SuccPred
+import Mathlib.Logic.Equiv.Fin.Basic
+import Lean.Elab.Tactic.Omega
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedFintypeInType false
@@ -596,9 +601,291 @@ noncomputable def IsThresholdStandard (G : SimpleGraph V) : Prop :=
         ∀ i j, i < j →
           (G.Adj (e i) (e j) ↔ isDominating j)
 
+private theorem isThresholdStandard_iso_iff
+    {W : Type v} [Fintype W] [DecidableEq W]
+    {G : SimpleGraph V} {H : SimpleGraph W}
+    (e : G ≃g H) :
+    IsThresholdStandard G ↔ IsThresholdStandard H := by
+  constructor
+  · rintro ⟨hV, f, d, hd⟩
+    refine ⟨Nonempty.map e.toEquiv hV, ?_⟩
+    rw [← Fintype.card_congr e.toEquiv]
+    refine ⟨f.trans e.toEquiv, d, ?_⟩
+    intro i j hij
+    change H.Adj (e (f i)) (e (f j)) ↔ d j
+    rw [e.map_rel_iff]
+    exact hd i j hij
+  · rintro ⟨hW, f, d, hd⟩
+    refine ⟨Nonempty.map e.symm.toEquiv hW, ?_⟩
+    rw [Fintype.card_congr e.toEquiv]
+    refine ⟨f.trans e.symm.toEquiv, d, ?_⟩
+    intro i j hij
+    change G.Adj (e.symm (f i)) (e.symm (f j)) ↔ d j
+    rw [e.symm.map_rel_iff]
+    exact hd i j hij
+
+private theorem isThresholdStandard_compl
+    {G : SimpleGraph V} (h : IsThresholdStandard G) :
+    IsThresholdStandard Gᶜ := by
+  classical
+  rcases h with ⟨hV, e, d, hd⟩
+  refine ⟨hV, e, fun j => ¬ d j, ?_⟩
+  intro i j hij
+  have hne : e i ≠ e j := by
+    intro h
+    exact (ne_of_lt hij) (e.injective h)
+  simp only [SimpleGraph.compl_adj]
+  rw [hd i j hij]
+  simp [hne]
+
+private theorem isThresholdStandard_sum_right_bot
+    {W : Type v} [Fintype W] [DecidableEq W]
+    {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : IsThresholdStandard G) (hH : IsThresholdStandard H)
+    (hbot : H = ⊥) :
+    IsThresholdStandard (G ⊕g H) := by
+  classical
+  rcases hG with ⟨hV, eG, dG, hdG⟩
+  rcases hH with ⟨hW, eH, dH, hdH⟩
+  refine ⟨⟨Sum.inl (Classical.choice hV)⟩, ?_⟩
+  rw [Fintype.card_sum]
+  refine ⟨finSumFinEquiv.symm.trans (eG.sumCongr eH), ?_⟩
+  refine ⟨fun j =>
+    match finSumFinEquiv.symm j with
+    | Sum.inl k => dG k
+    | Sum.inr _ => False, ?_⟩
+  intro i j
+  refine Fin.addCases (m := Fintype.card V) (n := Fintype.card W) ?_ ?_ i
+  · intro i'
+    refine Fin.addCases (m := Fintype.card V) (n := Fintype.card W) ?_ ?_ j
+    · intro j' hij
+      simpa [finSumFinEquiv] using hdG i' j' hij
+    · intro j' hij
+      simp
+  · intro i'
+    refine Fin.addCases (m := Fintype.card V) (n := Fintype.card W) ?_ ?_ j
+    · intro j' hij
+      change Fintype.card V + (i' : ℕ) < (j' : ℕ) at hij
+      have hj := j'.isLt
+      omega
+    · intro j' hij
+      simp [hbot]
+
+private theorem isThresholdStandard_sum_left_bot
+    {W : Type v} [Fintype W] [DecidableEq W]
+    {G : SimpleGraph V} {H : SimpleGraph W}
+    (hG : IsThresholdStandard G) (hH : IsThresholdStandard H)
+    (hbot : G = ⊥) :
+    IsThresholdStandard (G ⊕g H) := by
+  have hswap : IsThresholdStandard (H ⊕g G) :=
+    isThresholdStandard_sum_right_bot hH hG hbot
+  exact
+    (isThresholdStandard_iso_iff
+      (SimpleGraph.Iso.sumComm : G ⊕g H ≃g H ⊕g G)).mpr hswap
+
+private theorem cotree_threshold_standard :
+    ∀ T : Cotree, Cotree.IsThreshold T →
+      IsThresholdStandard (Cotree.eval T) := by
+  intro T
+  induction T with
+  | leaf =>
+      intro h
+      classical
+      refine ⟨⟨PUnit.unit⟩,
+        (Fintype.equivFin (Cotree.Vert .leaf)).symm, fun _ => False, ?_⟩
+      intro i j hij
+      simp [Cotree.eval]
+  | compl A ih =>
+      intro h
+      exact isThresholdStandard_compl (ih h)
+  | sum A B ihA ihB =>
+      rintro ⟨hA, hB, hbot⟩
+      rcases hbot with hbot | hbot
+      · exact isThresholdStandard_sum_left_bot (ihA hA) (ihB hB) hbot
+      · exact isThresholdStandard_sum_right_bot (ihA hA) (ihB hB) hbot
+
+private theorem isThresholdGraph_compl
+    {G : SimpleGraph V} (h : IsThresholdGraph G) :
+    IsThresholdGraph Gᶜ := by
+  rcases h with ⟨T, hT, ⟨e⟩⟩
+  let ec : Gᶜ ≃g (Cotree.eval T)ᶜ :=
+    { toEquiv := e.toEquiv
+      map_rel_iff' := by
+        intro a b
+        simp only [SimpleGraph.compl_adj]
+        simp [e.map_rel_iff] }
+  refine ⟨.compl T, hT, ?_⟩
+  have ec' : Gᶜ ≃g Cotree.eval (.compl T) := by
+    change Gᶜ ≃g (Cotree.eval T)ᶜ
+    exact ec
+  exact ⟨ec'⟩
+
+private def finOneEquivLeaf : Fin 1 ≃ Cotree.Vert .leaf := by
+  change Fin 1 ≃ PUnit
+  exact
+    { toFun := fun _ => PUnit.unit
+      invFun := fun _ => 0
+      left_inv := fun i => Fin.ext (by omega)
+      right_inv := fun _ => rfl }
+
+private def finSnocCotreeEquiv {n : ℕ} {T : Cotree}
+    (e : Fin n ≃ Cotree.Vert T) :
+    Fin (n + 1) ≃ Cotree.Vert (.sum T .leaf) := by
+  change Fin (n + 1) ≃ Cotree.Vert T ⊕ PUnit
+  exact finSumFinEquiv.symm.trans (e.sumCongr finOneEquivLeaf)
+
+@[simp]
+private theorem finSnocCotreeEquiv_castSucc {n : ℕ} {T : Cotree}
+    (e : Fin n ≃ Cotree.Vert T) (i : Fin n) :
+    finSnocCotreeEquiv e i.castSucc = Sum.inl (e i) := by
+  change (finSumFinEquiv.symm.trans (e.sumCongr finOneEquivLeaf)) i.castSucc = _
+  simp [finOneEquivLeaf]
+
+@[simp]
+private theorem finSnocCotreeEquiv_last {n : ℕ} {T : Cotree}
+    (e : Fin n ≃ Cotree.Vert T) :
+    finSnocCotreeEquiv e (Fin.last n) = Sum.inr (finOneEquivLeaf 0) := by
+  change (finSumFinEquiv.symm.trans (e.sumCongr finOneEquivLeaf)) (Fin.last n) = _
+  simp [finOneEquivLeaf]
+
+private theorem thresholdGraph_fin_add_isolated
+    {n : ℕ} {G : SimpleGraph (Fin (n + 1))} {T : Cotree}
+    (hT : Cotree.IsThreshold T)
+    (e : SimpleGraph.comap (fun i : Fin n => i.castSucc) G ≃g Cotree.eval T)
+    (hlast : ∀ i : Fin n, ¬ G.Adj i.castSucc (Fin.last n)) :
+    IsThresholdGraph G := by
+  classical
+  let eg : G ≃g Cotree.eval (.sum T .leaf) :=
+    { toEquiv := finSnocCotreeEquiv e.toEquiv
+      map_rel_iff' := by
+        intro a b
+        refine Fin.lastCases ?_ (fun i => ?_) a
+        · refine Fin.lastCases ?_ (fun j => ?_) b
+          · rw [Cotree.eval_sum, finSnocCotreeEquiv_last]
+            rw [SimpleGraph.sum_adj]
+            exact ⟨fun hadj => ((Cotree.eval .leaf).loopless.irrefl _ hadj).elim,
+              fun hadj => (G.loopless.irrefl _ hadj).elim⟩
+          · have hno : ¬ G.Adj (Fin.last n) j.castSucc := by
+              intro h
+              exact hlast j ((G.adj_comm _ _).mp h)
+            rw [Cotree.eval_sum, finSnocCotreeEquiv_last,
+              finSnocCotreeEquiv_castSucc]
+            rw [SimpleGraph.sum_adj]
+            simp [hno]
+        · refine Fin.lastCases ?_ (fun j => ?_) b
+          · rw [Cotree.eval_sum, finSnocCotreeEquiv_castSucc,
+              finSnocCotreeEquiv_last]
+            rw [SimpleGraph.sum_adj]
+            simp [hlast i]
+          · rw [Cotree.eval_sum, finSnocCotreeEquiv_castSucc e.toEquiv i,
+              finSnocCotreeEquiv_castSucc e.toEquiv j]
+            rw [SimpleGraph.sum_adj]
+            exact
+              (e.map_rel_iff :
+                (Cotree.eval T).Adj (e i) (e j) ↔
+                  G.Adj i.castSucc j.castSucc) }
+  refine ⟨.sum T .leaf, ?_, ⟨eg⟩⟩
+  exact ⟨hT, trivial, Or.inr rfl⟩
+private theorem thresholdGraph_fin_add_dominating
+    {n : ℕ} {G : SimpleGraph (Fin (n + 1))} {T : Cotree}
+    (hT : Cotree.IsThreshold T)
+    (e : SimpleGraph.comap (fun i : Fin n => i.castSucc) G ≃g Cotree.eval T)
+    (hlast : ∀ i : Fin n, G.Adj i.castSucc (Fin.last n)) :
+    IsThresholdGraph G := by
+  classical
+  let ec :
+      SimpleGraph.comap (fun i : Fin n => i.castSucc) Gᶜ ≃g
+        Cotree.eval (.compl T) := by
+    change SimpleGraph.comap (fun i : Fin n => i.castSucc) Gᶜ ≃g
+      (Cotree.eval T)ᶜ
+    exact
+      { toEquiv := e.toEquiv
+        map_rel_iff' := by
+          intro a b
+          simp only [SimpleGraph.comap_adj, SimpleGraph.compl_adj]
+          simp [e.map_rel_iff] }
+  have hc : IsThresholdGraph Gᶜ := by
+    apply thresholdGraph_fin_add_isolated (T := .compl T) hT
+    · exact ec
+    · intro i hi
+      have hi' :
+          i.castSucc ≠ Fin.last n ∧
+            ¬ G.Adj i.castSucc (Fin.last n) := by
+        simpa only [SimpleGraph.compl_adj] using hi
+      exact hi'.2 (hlast i)
+  have hcc := isThresholdGraph_compl hc
+  simpa using hcc
+
+private theorem thresholdStandardFin_to_thresholdGraph :
+    ∀ n : ℕ, ∀ G : SimpleGraph (Fin (n + 1)),
+      (∃ d : Fin (n + 1) → Prop,
+        ∀ i j, i < j → (G.Adj i j ↔ d j)) →
+      IsThresholdGraph G := by
+  intro n
+  induction n with
+  | zero =>
+      intro G h
+      let eg : G ≃g Cotree.eval .leaf :=
+        { toEquiv := finOneEquivLeaf
+          map_rel_iff' := by
+            intro i j
+            have hij : i = j := Fin.ext (by omega)
+            subst j
+            exact ⟨fun hadj => ((Cotree.eval .leaf).loopless.irrefl _ hadj).elim,
+              fun hadj => (G.loopless.irrefl _ hadj).elim⟩ }
+      exact ⟨.leaf, trivial, ⟨eg⟩⟩
+  | succ n ih =>
+      intro G h
+      rcases h with ⟨d, hd⟩
+      let G0 : SimpleGraph (Fin (n + 1)) :=
+        SimpleGraph.comap (fun i : Fin (n + 1) => i.castSucc) G
+      have h0 :
+          ∃ d0 : Fin (n + 1) → Prop,
+            ∀ i j, i < j → (G0.Adj i j ↔ d0 j) := by
+        refine ⟨fun j => d j.castSucc, ?_⟩
+        intro i j hij
+        change G.Adj i.castSucc j.castSucc ↔ d j.castSucc
+        exact hd _ _ (by simpa using hij)
+      rcases ih G0 h0 with ⟨T, hT, ⟨e⟩⟩
+      by_cases hlast : d (Fin.last (n + 1))
+      · apply thresholdGraph_fin_add_dominating hT e
+        intro i
+        exact
+          (hd i.castSucc (Fin.last (n + 1))
+            (Fin.castSucc_lt_last i)).mpr hlast
+      · apply thresholdGraph_fin_add_isolated hT e
+        intro i hadj
+        exact hlast
+          ((hd i.castSucc (Fin.last (n + 1))
+            (Fin.castSucc_lt_last i)).mp hadj)
 theorem threshold_cotree_iff_standard (G : SimpleGraph V) :
     IsThresholdGraph G ↔ IsThresholdStandard G := by
-  sorry
+  classical
+  constructor
+  · rintro ⟨T, hT, ⟨e⟩⟩
+    have hStdT := cotree_threshold_standard T hT
+    exact (isThresholdStandard_iso_iff e).mpr hStdT
+  · rintro ⟨hV, e, d, hd⟩
+    have hcard : 0 < Fintype.card V := (Fintype.card_pos_iff).2 hV
+    obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hcard)
+    let c : Fin (n + 1) ≃ Fin (Fintype.card V) :=
+      finCongr (by simpa [Nat.succ_eq_add_one] using hn.symm)
+    let e' : Fin (n + 1) ≃ V := c.trans e
+    let G' : SimpleGraph (Fin (n + 1)) := SimpleGraph.comap e' G
+    let d' : Fin (n + 1) → Prop := fun j => d (c j)
+    have hd' : ∀ i j, i < j → (G'.Adj i j ↔ d' j) := by
+      intro i j hij
+      change G.Adj (e (c i)) (e (c j)) ↔ d (c j)
+      apply hd
+      simpa [c] using hij
+    have hG' : IsThresholdGraph G' :=
+      thresholdStandardFin_to_thresholdGraph n G' ⟨d', hd'⟩
+    let eg : G' ≃g G :=
+      { toEquiv := e'
+        map_rel_iff' := by
+          intro i j
+          rfl }
+    exact (threshold_iso_iff eg).mp hG'
 
 end StandardThreshold
 
@@ -637,11 +924,325 @@ uses at most `n`.
 def IsPerfectGraph (G : SimpleGraph V) : Prop :=
   ∀ s : Finset V, HasOptimalCliqueColoring (inducedFinset G s)
 
+private theorem isClique_relabel
+    {X : Type u} {Y : Type v}
+    [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    {G : SimpleGraph X} {H : SimpleGraph Y}
+    (e : G ≃g H) {s : Finset X}
+    (hs : G.IsClique (↑s : Set X)) :
+    H.IsClique (↑(relabelFinset e.toEquiv s) : Set Y) := by
+  intro y hy z hz hyz
+  have hy' : e.symm y ∈ s :=
+    (mem_relabelFinset e.toEquiv s y).mp hy
+  have hz' : e.symm z ∈ s :=
+    (mem_relabelFinset e.toEquiv s z).mp hz
+  have hne : e.symm y ≠ e.symm z := by
+    intro h
+    apply hyz
+    simpa using congrArg e h
+  have hadj := hs hy' hz' hne
+  exact (e.symm.map_rel_iff).mp hadj
+
+private theorem hasOptimalCliqueColoring_iso_forward
+    {X : Type u} {Y : Type v}
+    [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    {G : SimpleGraph X} {H : SimpleGraph Y}
+    (e : G ≃g H) :
+    HasOptimalCliqueColoring G → HasOptimalCliqueColoring H := by
+  classical
+  rintro ⟨n, ⟨color, hcolor⟩, ⟨c, hc, hclique⟩⟩
+  refine ⟨n, ?_, ?_⟩
+  · refine ⟨fun y => color (e.symm y), ?_⟩
+    intro y z hyz
+    apply hcolor
+    exact (e.symm.map_rel_iff).mpr hyz
+  · refine ⟨relabelFinset e.toEquiv c, ?_, isClique_relabel e hclique⟩
+    simpa [relabelFinset] using hc
+
+private theorem hasOptimalCliqueColoring_iso
+    {X : Type u} {Y : Type v}
+    [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    {G : SimpleGraph X} {H : SimpleGraph Y}
+    (e : G ≃g H) :
+    HasOptimalCliqueColoring G ↔ HasOptimalCliqueColoring H :=
+  ⟨hasOptimalCliqueColoring_iso_forward e,
+    hasOptimalCliqueColoring_iso_forward e.symm⟩
+
+private def isoCompl
+    {X : Type u} {Y : Type v}
+    {G : SimpleGraph X} {H : SimpleGraph Y}
+    (e : G ≃g H) : Gᶜ ≃g Hᶜ :=
+  { toEquiv := e.toEquiv
+    map_rel_iff' := by
+      intro x y
+      simp only [SimpleGraph.compl_adj]
+      simp [e.map_rel_iff] }
+
+private theorem hasOptimalCliqueColoring_bot
+    {X : Type*} [Fintype X] [DecidableEq X] :
+    HasOptimalCliqueColoring (⊥ : SimpleGraph X) := by
+  classical
+  by_cases hX : Nonempty X
+  · let x := Classical.choice hX
+    refine ⟨1, ?_, ?_⟩
+    · refine ⟨fun _ => 0, ?_⟩
+      simp
+    · exact ⟨{x}, by simp, by simp⟩
+  · refine ⟨0, ?_, ?_⟩
+    · refine ⟨fun x => (hX ⟨x⟩).elim, ?_⟩
+      intro u v huv
+      exact (hX ⟨u⟩).elim
+    · exact ⟨∅, by simp, by simp⟩
+
+private theorem hasOptimalCliqueColoring_sum
+    {X : Type u} {Y : Type v}
+    [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    {G : SimpleGraph X} {H : SimpleGraph Y}
+    (hG : HasOptimalCliqueColoring G)
+    (hH : HasOptimalCliqueColoring H) :
+    HasOptimalCliqueColoring (G ⊕g H) := by
+  classical
+  rcases hG with ⟨n, ⟨colorG, hcolorG⟩, ⟨cG, hcG, hcliqueG⟩⟩
+  rcases hH with ⟨m, ⟨colorH, hcolorH⟩, ⟨cH, hcH, hcliqueH⟩⟩
+  let CG : G.Coloring (Fin n) :=
+    SimpleGraph.Coloring.mk colorG (by intro u v huv; exact hcolorG huv)
+  let CH : H.Coloring (Fin m) :=
+    SimpleGraph.Coloring.mk colorH (by intro u v huv; exact hcolorH huv)
+  refine ⟨max n m, ?_, ?_⟩
+  · refine ⟨fun x => (CG.sumFin CH) x, ?_⟩
+    intro x y hxy
+    exact (CG.sumFin CH).valid hxy
+  · rcases le_total n m with hnm | hmn
+    · refine ⟨(∅ : Finset X).disjSum cH, ?_, ?_⟩
+      · simp [hcH, Nat.max_eq_right hnm]
+      · intro x hx y hy hxy
+        cases x with
+        | inl x => simp at hx
+        | inr x =>
+            cases y with
+            | inl y => simp at hy
+            | inr y =>
+                simp at hx hy
+                have hne : x ≠ y := by
+                  intro h
+                  exact hxy (congrArg Sum.inr h)
+                simpa using hcliqueH hx hy hne
+    · refine ⟨cG.disjSum (∅ : Finset Y), ?_, ?_⟩
+      · simp [hcG, Nat.max_eq_left hmn]
+      · intro x hx y hy hxy
+        cases x with
+        | inl x =>
+            cases y with
+            | inl y =>
+                simp at hx hy
+                have hne : x ≠ y := by
+                  intro h
+                  exact hxy (congrArg Sum.inl h)
+                simpa using hcliqueG hx hy hne
+            | inr y => simp at hy
+        | inr x => simp at hx
+
+private theorem hasOptimalCliqueColoring_compl_sum
+    {X : Type u} {Y : Type v}
+    [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    {G : SimpleGraph X} {H : SimpleGraph Y}
+    (hG : HasOptimalCliqueColoring Gᶜ)
+    (hH : HasOptimalCliqueColoring Hᶜ) :
+    HasOptimalCliqueColoring (G ⊕g H)ᶜ := by
+  classical
+  rcases hG with ⟨n, ⟨colorG, hcolorG⟩, ⟨cG, hcG, hcliqueG⟩⟩
+  rcases hH with ⟨m, ⟨colorH, hcolorH⟩, ⟨cH, hcH, hcliqueH⟩⟩
+  let CG : Gᶜ.Coloring (Fin n) :=
+    SimpleGraph.Coloring.mk colorG (by intro u v huv; exact hcolorG huv)
+  let CH : Hᶜ.Coloring (Fin m) :=
+    SimpleGraph.Coloring.mk colorH (by intro u v huv; exact hcolorH huv)
+  let color : X ⊕ Y → Fin (n + m)
+    | Sum.inl x => finSumFinEquiv (Sum.inl (CG x))
+    | Sum.inr y => finSumFinEquiv (Sum.inr (CH y))
+  refine ⟨n + m, ?_, ?_⟩
+  · refine ⟨color, ?_⟩
+    intro x y hxy
+    cases x with
+    | inl x =>
+        cases y with
+        | inl y =>
+            have hxy' : Gᶜ.Adj x y := by
+              simpa [SimpleGraph.compl_adj] using hxy
+            change finSumFinEquiv (Sum.inl (CG x)) ≠
+              finSumFinEquiv (Sum.inl (CG y))
+            intro h
+            apply CG.valid hxy'
+            simpa using finSumFinEquiv.injective h
+        | inr y =>
+            change finSumFinEquiv (Sum.inl (CG x)) ≠
+              finSumFinEquiv (Sum.inr (CH y))
+            intro h
+            simpa using finSumFinEquiv.injective h
+    | inr x =>
+        cases y with
+        | inl y =>
+            change finSumFinEquiv (Sum.inr (CH x)) ≠
+              finSumFinEquiv (Sum.inl (CG y))
+            intro h
+            simpa using finSumFinEquiv.injective h
+        | inr y =>
+            have hxy' : Hᶜ.Adj x y := by
+              simpa [SimpleGraph.compl_adj] using hxy
+            change finSumFinEquiv (Sum.inr (CH x)) ≠
+              finSumFinEquiv (Sum.inr (CH y))
+            intro h
+            apply CH.valid hxy'
+            simpa using finSumFinEquiv.injective h
+  · refine ⟨cG.disjSum cH, ?_, ?_⟩
+    · simp [hcG, hcH]
+    · intro x hx y hy hxy
+      cases x with
+      | inl x =>
+          cases y with
+          | inl y =>
+              simp at hx hy
+              have hne : x ≠ y := by
+                intro h
+                exact hxy (congrArg Sum.inl h)
+              simpa [SimpleGraph.compl_adj] using hcliqueG hx hy hne
+          | inr y =>
+              rw [SimpleGraph.compl_adj, SimpleGraph.sum_adj]
+              simp
+      | inr x =>
+          cases y with
+          | inl y =>
+              rw [SimpleGraph.compl_adj, SimpleGraph.sum_adj]
+              simp
+          | inr y =>
+              simp at hx hy
+              have hne : x ≠ y := by
+                intro h
+                exact hxy (congrArg Sum.inr h)
+              simpa [SimpleGraph.compl_adj] using hcliqueH hx hy hne
+private theorem inducedFinset_compl
+    {X : Type*} [Fintype X] [DecidableEq X]
+    (G : SimpleGraph X) (s : Finset X) :
+    inducedFinset Gᶜ s = (inducedFinset G s)ᶜ := by
+  ext x y
+  simp [inducedFinset, SimpleGraph.compl_adj]
+
+private def inducedSumIso
+    {X : Type u} {Y : Type v}
+    [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    (G : SimpleGraph X) (H : SimpleGraph Y) (s : Finset (X ⊕ Y)) :
+    inducedFinset (G ⊕g H) s ≃g
+      inducedFinset G s.toLeft ⊕g inducedFinset H s.toRight := by
+  classical
+  let e :
+      {z : X ⊕ Y // z ∈ s} ≃
+        ({x : X // x ∈ s.toLeft} ⊕ {y : Y // y ∈ s.toRight}) :=
+    { toFun := fun z => by
+        rcases z with ⟨z, hz⟩
+        cases z with
+        | inl x => exact Sum.inl ⟨x, Finset.mem_toLeft.mpr hz⟩
+        | inr y => exact Sum.inr ⟨y, Finset.mem_toRight.mpr hz⟩
+      invFun := fun z =>
+        match z with
+        | Sum.inl x => ⟨Sum.inl x.1, Finset.mem_toLeft.mp x.2⟩
+        | Sum.inr y => ⟨Sum.inr y.1, Finset.mem_toRight.mp y.2⟩
+      left_inv := by
+        intro z
+        rcases z with ⟨z, hz⟩
+        cases z <;> rfl
+      right_inv := by
+        intro z
+        cases z with
+        | inl x => rcases x with ⟨x, hx⟩; rfl
+        | inr y => rcases y with ⟨y, hy⟩; rfl }
+  exact
+    { toEquiv := e
+      map_rel_iff' := by
+        rintro ⟨x, hx⟩ ⟨y, hy⟩
+        cases x <;> cases y <;>
+          simp [e, inducedFinset, SimpleGraph.sum_adj] }
+private theorem isPerfect_of_subsingleton
+    {X : Type*} [Fintype X] [DecidableEq X] [Subsingleton X]
+    (G : SimpleGraph X) :
+    IsPerfectGraph G := by
+  intro s
+  have hbot : inducedFinset G s = ⊥ := by
+    ext x y
+    have hxy : x = y := Subsingleton.elim _ _
+    subst y
+    simp
+  rw [hbot]
+  exact hasOptimalCliqueColoring_bot
+
+private theorem isPerfect_sum
+    {X : Type u} {Y : Type v}
+    [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    {G : SimpleGraph X} {H : SimpleGraph Y}
+    (hG : IsPerfectGraph G) (hH : IsPerfectGraph H) :
+    IsPerfectGraph (G ⊕g H) := by
+  intro s
+  have hparts := hasOptimalCliqueColoring_sum (hG s.toLeft) (hH s.toRight)
+  exact (hasOptimalCliqueColoring_iso (inducedSumIso G H s)).mpr hparts
+
+private theorem isPerfect_compl_sum
+    {X : Type u} {Y : Type v}
+    [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+    {G : SimpleGraph X} {H : SimpleGraph Y}
+    (hG : IsPerfectGraph Gᶜ) (hH : IsPerfectGraph Hᶜ) :
+    IsPerfectGraph (G ⊕g H)ᶜ := by
+  intro s
+  rw [inducedFinset_compl]
+  have hGc : HasOptimalCliqueColoring (inducedFinset G s.toLeft)ᶜ := by
+    rw [← inducedFinset_compl]
+    exact hG s.toLeft
+  have hHc : HasOptimalCliqueColoring (inducedFinset H s.toRight)ᶜ := by
+    rw [← inducedFinset_compl]
+    exact hH s.toRight
+  have hjoin := hasOptimalCliqueColoring_compl_sum hGc hHc
+  exact
+    (hasOptimalCliqueColoring_iso
+      (isoCompl (inducedSumIso G H s))).mpr hjoin
+
+private theorem cotree_isPerfect_both :
+    ∀ T : Cotree,
+      IsPerfectGraph (Cotree.eval T) ∧
+      IsPerfectGraph (Cotree.eval T)ᶜ := by
+  intro T
+  induction T with
+  | leaf =>
+      let hsub : Subsingleton (Cotree.Vert .leaf) :=
+        ⟨fun x y => by
+          change PUnit at x y
+          cases x
+          cases y
+          rfl⟩
+      exact ⟨@isPerfect_of_subsingleton _ _ _ hsub _,
+        @isPerfect_of_subsingleton _ _ _ hsub _⟩
+  | compl A ih =>
+      have hde : Cotree.instDecidableEqVert (.compl A) =
+          Cotree.instDecidableEqVert A := Subsingleton.elim _ _
+      constructor
+      · rw [hde]
+        exact ih.2
+      · rw [hde]
+        change IsPerfectGraph ((Cotree.eval A)ᶜ)ᶜ
+        simpa only [compl_compl] using ih.1
+  | sum A B ihA ihB =>
+      exact ⟨isPerfect_sum ihA.1 ihB.1,
+        isPerfect_compl_sum ihA.2 ihB.2⟩
 theorem cograph_isPerfect
     (G : SimpleGraph V)
     (hG : IsCograph G) :
     IsPerfectGraph G := by
-  sorry
+  classical
+  rcases hG with ⟨T, ⟨e⟩⟩
+  intro s
+  have hT :
+      HasOptimalCliqueColoring
+        (inducedFinset (Cotree.eval T) (s.image e)) :=
+    (cotree_isPerfect_both T).1 (s.image e)
+  exact
+    (hasOptimalCliqueColoring_iso
+      (e.induce (e.toEquiv.bijOn (by simp)))).mpr hT
 
 end Perfectness
 
