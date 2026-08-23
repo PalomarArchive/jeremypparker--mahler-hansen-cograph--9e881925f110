@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeremy P Parker
 -/
 import Formalisation.HansenCograph.Section
+import Formalisation.Mathlib.Analysis.Convex.JoinVolume
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
@@ -528,9 +529,91 @@ theorem sumCoordinateSplit_image_stab_join
           (productAxisRightLinear (V := V) (W := W)) _).symm
       rw [hleft, hright]
 
+theorem interior_stab_nonempty (G : SimpleGraph V) :
+    (interior (stab G)).Nonempty := by
+  let c : ℝ := 1 / ((Fintype.card V : ℝ) + 1)
+  have hc : 0 < c := by
+    dsimp [c]
+    positivity
+  let U : Set (V → ℝ) :=
+    {x | ∀ v, x v ∈ Set.Ioo (0 : ℝ) c}
+  have hUopen : IsOpen U := by
+    rw [show U = ⋂ v : V,
+        (fun x : V → ℝ => x v) ⁻¹' Set.Ioo (0 : ℝ) c by
+      ext x
+      simp [U]]
+    apply isOpen_iInter_of_finite
+    intro v
+    exact isOpen_Ioo.preimage (continuous_apply v)
+  have hUne : U.Nonempty := by
+    refine ⟨fun _ => c / 2, ?_⟩
+    intro v
+    constructor <;> dsimp <;> linarith
+  have hUstab : U ⊆ stab G := by
+    intro x hx
+    apply smallCube_subset_stab G
+    constructor
+    · intro v
+      exact le_of_lt (hx v).1
+    · intro v
+      exact le_of_lt (hx v).2
+  rcases hUne with ⟨x, hx⟩
+  refine ⟨x, interior_mono hUstab ?_⟩
+  rw [mem_interior_iff_mem_nhds]
+  exact hUopen.mem_nhds hx
+
+theorem stab_join_eq_split_preimage (A : SimpleGraph V) (B : SimpleGraph W) :
+    stab (A ⊗g B) =
+      (sumCoordinateSplit : ((V ⊕ W) → ℝ) →
+        ((V → ℝ) × (W → ℝ))) ⁻¹'
+        (convexJoin ℝ (productAxisLeft '' stab A)
+          (productAxisRight '' stab B)) := by
+  ext x
+  constructor
+  · intro hx
+    rw [← sumCoordinateSplit_image_stab_join A B]
+    exact ⟨x, hx, rfl⟩
+  · intro hx
+    rw [← sumCoordinateSplit_image_stab_join A B] at hx
+    rcases hx with ⟨y, hy, hxy⟩
+    have : y = x := sumCoordinateSplit.injective hxy
+    simpa [this] using hy
+
 theorem nu_join (A : SimpleGraph V) (B : SimpleGraph W) :
     nu (A ⊗g B) = nu A * nu B := by
-  sorry
+  have hpre := sumCoordinateSplit_measurePreserving.measure_preimage_emb
+    (MeasurableEquiv.sumPiEquivProdPi
+      (fun _ : V ⊕ W => ℝ)).measurableEmbedding
+      (convexJoin ℝ (productAxisLeft '' stab A)
+        (productAxisRight '' stab B))
+  have hvol : volume (stab (A ⊗g B)) =
+      volume (convexJoin ℝ (productAxisLeft '' stab A)
+        (productAxisRight '' stab B)) := by
+    rw [stab_join_eq_split_preimage A B]
+    exact hpre
+  have hjoin := volume_convexJoin_productAxis_toReal
+    (stab A) (stab B) (convex_stab A) (convex_stab B)
+    (zero_mem_stab A) (zero_mem_stab B)
+    (interior_stab_nonempty A) (interior_stab_nonempty B)
+  have hjoin' :
+      (volume (convexJoin ℝ (productAxisLeft '' stab A)
+        (productAxisRight '' stab B))).toReal =
+      ((Fintype.card V).factorial : ℝ) *
+          ((Fintype.card W).factorial : ℝ) /
+            ((Fintype.card V + Fintype.card W).factorial : ℝ) *
+          (volume (stab A)).toReal * (volume (stab B)).toReal := by
+    change
+      (volume (convexJoin ℝ ((fun x : V → ℝ => (x, 0)) '' stab A)
+        ((fun y : W → ℝ => (0, y)) '' stab B))).toReal = _
+    exact hjoin
+  change (Fintype.card (V ⊕ W)).factorial *
+      (volume (stab (A ⊗g B))).toReal =
+    ((Fintype.card V).factorial * (volume (stab A)).toReal) *
+      ((Fintype.card W).factorial * (volume (stab B)).toReal)
+  rw [Fintype.card_sum, hvol, hjoin']
+  have hfac : ((Fintype.card V + Fintype.card W).factorial : ℝ) ≠ 0 := by
+    positivity
+  field_simp
 
 /--
 The exact section-product identity for disjoint union.
