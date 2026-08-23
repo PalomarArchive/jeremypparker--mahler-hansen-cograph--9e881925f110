@@ -5,6 +5,10 @@ Authors: Jeremy P Parker
 -/
 import Formalisation.HansenCograph.Cograph
 
+set_option linter.unusedSectionVars false
+set_option linter.unusedFintypeInType false
+set_option linter.unusedDecidableInType false
+
 open scoped BigOperators Pointwise
 open Set
 open MeasureTheory
@@ -15,7 +19,7 @@ universe u v w
 namespace HansenCograph
 
 /-!
-## 22. The actual Hansen polytope
+## Hansen polytope
 -/
 
 section HansenPolytope
@@ -39,12 +43,7 @@ theorem convex_hansen (G : SimpleGraph V) :
     Convex ℝ (hansen G) := by
   exact convex_convexHull ℝ _
 
-/--
-Normalized Mahler ratio of a centrally symmetric body in dimension |V|+1:
-
-    n! vol(K) vol(K°) / 4^n.
-
--/
+/-- The normalized Mahler ratio in dimension `|V| + 1`. -/
 noncomputable def mahlerRho
     (K : Set (ℝ × (V → ℝ))) : ℝ :=
   let n := Fintype.card V + 1
@@ -62,10 +61,6 @@ Cavalieri/Fubini section formula:
 theorem volume_hansen_spec (G : SimpleGraph V) :
     (volume (hansen G)).toReal
       = 2 * ∫ x in (0 : ℝ)..1, q G x := by
-  /-
-  Height is `t = 2x - 1`; the horizontal slice is
-  `x STAB(G) - (1-x) STAB(G)` and `dt = 2 dx`.
-  -/
   sorry
 
 /--
@@ -79,13 +74,7 @@ theorem N_eq_factorial_mul_volume_hansen_spec (G : SimpleGraph V) :
   rw [volume_hansen_spec, N_eq_two_factorial_mul_integral_q]
   ring
 
-/--
-Classical Hansen polarity/perfect-graph bridge.
-
-For perfect G, the normalized geometric Mahler ratio equals the exact
-graph-side formula `graphRho G`.
-
--/
+/-- Hansen polarity identifies the geometric and graph-side ratios for perfect graphs. -/
 theorem mahlerRho_hansen_eq_graphRho_of_perfect
     (G : SimpleGraph V)
     (hG : IsPerfectGraph G) :
@@ -95,7 +84,7 @@ theorem mahlerRho_hansen_eq_graphRho_of_perfect
 end HansenPolytope
 
 /-!
-## 23. Final geometric cograph theorem
+## Final geometric cograph theorem
 -/
 
 section FinalTheorem
@@ -138,7 +127,7 @@ theorem hansen_cograph_mahler_eq_one_iff_thresholdStandard
 end FinalTheorem
 
 /-!
-## 24. Exact benchmark: K2 and 2K2 give 81/80
+## Exact benchmark: K2 and 2K2 give 81/80
 
 This is not needed for the theorem, but it is a useful regression test for
 all normalizations:

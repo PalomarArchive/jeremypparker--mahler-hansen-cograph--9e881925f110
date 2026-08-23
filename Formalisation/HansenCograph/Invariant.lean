@@ -7,6 +7,10 @@ import Formalisation.HansenCograph.Section
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
+set_option linter.unusedSectionVars false
+set_option linter.unusedFintypeInType false
+set_option linter.unusedDecidableInType false
+
 open scoped BigOperators Pointwise
 open Set
 open MeasureTheory
@@ -17,7 +21,7 @@ universe u v w
 namespace HansenCograph
 
 /-!
-## 5. N(G) and Beta-integral normalization
+## N(G) and Beta-integral normalization
 -/
 
 section NInvariant
@@ -145,7 +149,7 @@ theorem integral_q_pos (G : SimpleGraph V) :
 end NInvariant
 
 /-!
-## 6. Disjoint union and join identities
+## Disjoint union and join identities
 
 The mathematical identities are
 
@@ -526,10 +530,6 @@ theorem sumCoordinateSplit_image_stab_join
 
 theorem nu_join (A : SimpleGraph V) (B : SimpleGraph W) :
     nu (A ⊗g B) = nu A * nu B := by
-  /-
-  STAB(A ∨ B) is the free sum of STAB(A), STAB(B) in complementary
-  coordinate spaces.  The normalized volume is multiplicative.
-  -/
   sorry
 
 /--
@@ -537,14 +537,6 @@ The exact section-product identity for disjoint union.
 -/
 theorem q_sum (A : SimpleGraph V) (B : SimpleGraph W) (x : ℝ) :
     q (A ⊕g B) x = q A x * q B x := by
-  /-
-  Combinatorial proof:
-    * every subset of V ⊕ W is S ⊔ T;
-    * induced graphs split;
-    * `nu_sum` contributes binomial coefficients;
-    * the factorials in `qCoeff` cancel those coefficients;
-    * the double sum factors.
-  -/
   sorry
 
 /--
@@ -552,10 +544,6 @@ Normalized join identity.
 -/
 theorem N_join (A : SimpleGraph V) (B : SimpleGraph W) :
     N (A ⊗g B) = N A * N B / 2 := by
-  /-
-  Expand `N`; split subsets of `V ⊕ W`; use `nu_join`;
-  factor the double sum.
-  -/
   sorry
 
 end UnionJoin

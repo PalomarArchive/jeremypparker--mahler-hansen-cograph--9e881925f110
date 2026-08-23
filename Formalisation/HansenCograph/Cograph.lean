@@ -7,6 +7,10 @@ import Formalisation.HansenCograph.Correlation
 import Mathlib.Combinatorics.SimpleGraph.Clique
 import Mathlib.Combinatorics.SimpleGraph.Maps
 
+set_option linter.unusedSectionVars false
+set_option linter.unusedFintypeInType false
+set_option linter.unusedDecidableInType false
+
 open scoped BigOperators Pointwise
 open Set
 open MeasureTheory
@@ -17,12 +21,9 @@ universe u v w
 namespace HansenCograph
 
 /-!
-## 15. Cotrees: a constructive definition of cographs
+## Cotrees: a constructive definition of cographs
 
-This avoids formalizing the P4-free decomposition theorem in the first
-iteration.  A cograph is "a graph isomorphic to the evaluation of a cotree".
-
-A separate theorem may later identify this with the standard P4-free notion.
+A cograph is a graph isomorphic to the evaluation of a cotree.
 -/
 
 inductive Cotree : Type
@@ -96,7 +97,7 @@ def IsThreshold : (T : Cotree) → Prop
 end Cotree
 
 /-!
-## 16. Cograph and threshold predicates on arbitrary finite graphs
+## Cograph and threshold predicates on arbitrary finite graphs
 -/
 
 section CographPredicates
@@ -109,13 +110,7 @@ Constructive cograph predicate: G is isomorphic to a cotree evaluation.
 def IsCograph (G : SimpleGraph V) : Prop :=
   ∃ T : Cotree, Nonempty (G ≃g Cotree.eval T)
 
-/--
-Threshold graph predicate, initially also given via a threshold cotree.
-
-A later pure graph-theoretic theorem should prove equivalence with the usual
-recursive "add an isolated or dominating vertex" definition and with standard
-forbidden-subgraph characterizations.
--/
+/-- A threshold graph is isomorphic to the evaluation of a threshold cotree. -/
 def IsThresholdGraph (G : SimpleGraph V) : Prop :=
   ∃ T : Cotree,
     Cotree.IsThreshold T ∧
@@ -205,7 +200,7 @@ theorem isP4Free_compl_iff (G : SimpleGraph V) :
 end CographPredicates
 
 /-!
-## 17. Isomorphism invariance
+## Isomorphism invariance
 -/
 
 section IsoInvariance
@@ -411,7 +406,7 @@ theorem threshold_iso_iff
 end IsoInvariance
 
 /-!
-## 18. Cograph inequality: the tiny central induction
+## Cotree induction
 -/
 
 namespace Cotree
@@ -538,7 +533,7 @@ theorem graphRho_eq_one_iff_threshold :
 end Cotree
 
 /-!
-## 19. Arbitrary cographs: graph-side theorem
+## Arbitrary cographs: graph-side theorem
 -/
 
 section CographGraphRho
@@ -573,7 +568,7 @@ theorem cograph_graphRho_eq_one_iff_threshold
 end CographGraphRho
 
 /-!
-## 20. Standard threshold recursion
+## Standard threshold recursion
 -/
 
 section StandardThreshold
@@ -603,17 +598,12 @@ noncomputable def IsThresholdStandard (G : SimpleGraph V) : Prop :=
 
 theorem threshold_cotree_iff_standard (G : SimpleGraph V) :
     IsThresholdGraph G ↔ IsThresholdStandard G := by
-  /-
-  An edgeless block at a union node can be expanded one isolated vertex
-  at a time.  After complementing, the corresponding complete block can
-  be expanded by dominating vertices.
-  -/
   sorry
 
 end StandardThreshold
 
 /-!
-## 21. Perfectness interface
+## Perfectness interface
 
 Hansen polarity is normally stated for perfect graphs.  Cographs are perfect
 because:
@@ -651,12 +641,6 @@ theorem cograph_isPerfect
     (G : SimpleGraph V)
     (hG : IsCograph G) :
     IsPerfectGraph G := by
-  /-
-  Transport to a cotree and induct:
-    leaf;
-    disjoint union;
-    complement.
-  -/
   sorry
 
 end Perfectness

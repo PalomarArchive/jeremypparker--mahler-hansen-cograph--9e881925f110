@@ -5,6 +5,10 @@ Authors: Jeremy P Parker
 -/
 import Formalisation.HansenCograph.Invariant
 
+set_option linter.unusedSectionVars false
+set_option linter.unusedFintypeInType false
+set_option linter.unusedDecidableInType false
+
 open scoped BigOperators Pointwise
 open Set
 open MeasureTheory
@@ -15,7 +19,7 @@ universe u v w
 namespace HansenCograph
 
 /-!
-## 7. Graph-side normalized Mahler ratio
+## Graph-side normalized Mahler ratio
 -/
 
 section GraphRho
@@ -57,7 +61,7 @@ theorem graphRho_compl (G : SimpleGraph V) :
 end GraphRho
 
 /-!
-## 8. Exact correlation identity
+## Exact correlation identity
 
 For `G = A ⊕g B`:
 
@@ -107,7 +111,7 @@ theorem graphRho_sum_eq (A : SimpleGraph V) (B : SimpleGraph W) :
 end CorrelationIdentity
 
 /-!
-## 9. Generic integral Chebyshev / positive covariance
+## Generic integral Chebyshev / positive covariance
 
 Rather than approximating by sums, prove the continuous integral inequality
 from the double-integral covariance identity
@@ -244,7 +248,7 @@ theorem integral_mul_gt_mul_integral_of_strict_monovary
 end IntegralChebyshev
 
 /-!
-## 10. Symmetry + Brunn--Minkowski => q is monotone toward the centre
+## Symmetry + Brunn--Minkowski => q is monotone toward the centre
 
 Brunn--Minkowski implies `q_G^(1/m)` is concave.
 Together with `q_G(x)=q_G(1-x)`, this makes `q_G` nondecreasing on [0,1/2].
@@ -334,7 +338,7 @@ theorem q_symmCenterIncreasing (G : SimpleGraph V) :
 end BrunnMinkowskiInterface
 
 /-!
-## 11. Symmetric centre-increasing functions are similarly ordered
+## Symmetric centre-increasing functions are similarly ordered
 -/
 
 section SymmetricOrder
@@ -396,7 +400,7 @@ theorem monovary_of_symmCenterIncreasing
 end SymmetricOrder
 
 /-!
-## 12. Positive correlation of Hansen section profiles
+## Positive correlation of Hansen section profiles
 -/
 
 section QCorrelation
@@ -443,7 +447,7 @@ theorem graphRho_mul_le_sum
 end QCorrelation
 
 /-!
-## 13. Equality: q constant iff G is edgeless
+## Equality: q constant iff G is edgeless
 
 Mathematical route:
 
@@ -467,23 +471,13 @@ variable {V : Type u} [Fintype V] [DecidableEq V]
 def IsConstantFunction {α β : Sort*} (f : α → β) : Prop :=
   ∀ x y, f x = f y
 
-/--
-Special equality-case consequence of Brunn--Minkowski needed here.
-
-It is intentionally specialized to `STAB(G)` versus `-STAB(G)` rather than
-formalizing an unnecessarily broad equality theorem first.
--/
+/-- Equality in the section inequality makes `STAB(G)` centrally symmetric. -/
 theorem centrallySymmetric_stab_of_q_mid_eq_endpoint
     (G : SimpleGraph V)
     (h : q G (1 / 2 : ℝ) = q G 0) :
     ∃ c : V → ℝ,
       ∀ x : V → ℝ,
         x ∈ stab G ↔ (2 • c - x) ∈ stab G := by
-  /-
-  Use equality in BM for P and -P.
-  Equality gives P and -P homothetic; equal volume forces scale 1,
-  hence they are translates, i.e. P is centrally symmetric.
-  -/
   sorry
 
 /--
@@ -611,7 +605,7 @@ theorem q_mid_gt_endpoint_of_nonconstant
 end QConstancy
 
 /-!
-## 14. Strict correlation and sharp union equality
+## Strict correlation and sharp union equality
 -/
 
 section StrictCorrelation

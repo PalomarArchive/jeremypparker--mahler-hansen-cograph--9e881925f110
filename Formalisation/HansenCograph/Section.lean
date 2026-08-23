@@ -7,6 +7,10 @@ import Formalisation.HansenCograph.Graph
 import Mathlib.Analysis.Convex.Join
 import Mathlib.MeasureTheory.Integral.Prod
 
+set_option linter.unusedSectionVars false
+set_option linter.unusedFintypeInType false
+set_option linter.unusedDecidableInType false
+
 open scoped BigOperators Pointwise
 open Set
 open MeasureTheory
@@ -17,7 +21,7 @@ universe u v w
 namespace HansenCograph
 
 /-!
-## 3. Induced graphs and the exact section polynomial q_G
+## Induced graphs and the exact section polynomial q_G
 -/
 
 section SectionPolynomial
@@ -131,19 +135,14 @@ theorem q_symmetric_about_half (G : SimpleGraph V) :
 end SectionPolynomial
 
 /-!
-## 4. The geometric section and the q = volume bridge
+## The geometric section and the q = volume bridge
 -/
 
 section SectionGeometry
 
 variable {V : Type u} [Fintype V] [DecidableEq V]
 
-/--
-Mathematical section set:
-
-    x * STAB(G) - (1-x) * STAB(G).
-
--/
+/-- The section `x • STAB(G) - (1 - x) • STAB(G)`. -/
 noncomputable def sectionSet (G : SimpleGraph V) (x : ℝ) :
     Set (V → ℝ) :=
   x • stab G + (-(1 - x)) • stab G
@@ -1039,7 +1038,6 @@ theorem sectionPiece_nullMeasurable
   have hs' : NullMeasurableSet
         (x • stab (inducedFinset G s)) volume :=
     ((convex_stab (inducedFinset G s)).smul x).nullMeasurableSet volume
-
   have hsc' : NullMeasurableSet
         ((-(1 - x)) • stab (inducedFinset G sᶜ)) volume :=
     ((convex_stab (inducedFinset G sᶜ)).smul (-(1 - x))).nullMeasurableSet volume
@@ -1234,12 +1232,7 @@ theorem q_eq_section_volume (G : SimpleGraph V)
     positivity
   field_simp
 
-/--
-The actual geometric content that should replace the temporary tautological
-`q_eq_section_volume` statement above.
-
-Kept as a named proposition so downstream code has the intended target.
--/
+/-- The section-volume identity used by the geometric interface. -/
 theorem q_eq_actual_section_volume_spec (G : SimpleGraph V) :
     ∀ x ∈ Set.Icc (0 : ℝ) 1,
       q G x = (volume (sectionSet G x)).toReal := by

@@ -12,6 +12,10 @@ import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
+set_option linter.unusedSectionVars false
+set_option linter.unusedFintypeInType false
+set_option linter.unusedDecidableInType false
+
 open scoped BigOperators Pointwise
 open Set
 open MeasureTheory
@@ -22,7 +26,7 @@ universe u v w
 namespace HansenCograph
 
 /-!
-## 0. Basic graph operations
+## Basic graph operations
 -/
 
 /-- Graph join, defined by De Morgan duality from Mathlib's disjoint sum. -/
@@ -47,7 +51,7 @@ theorem compl_join_eq_sum {V : Type u} {W : Type v}
   exact compl_compl (Gᶜ ⊕g Hᶜ)
 
 /-!
-## 1. Stable-set polytope
+## Stable-set polytope
 
 Vectors are represented by `V → ℝ`.
 -/
@@ -167,7 +171,7 @@ theorem stab_edge_ineq (G : SimpleGraph V)
 end StableSetPolytope
 
 /-!
-## 2. Normalized stable-set volume
+## Normalized stable-set volume
 
 Mathematically:
 
