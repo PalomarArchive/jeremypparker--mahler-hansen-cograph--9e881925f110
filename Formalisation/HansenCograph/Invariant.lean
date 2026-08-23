@@ -1,0 +1,563 @@
+/-
+Copyright (c) 2026 Jeremy Parker. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jeremy P Parker
+-/
+import Formalisation.HansenCograph.Section
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+
+open scoped BigOperators Pointwise
+open Set
+open MeasureTheory
+open SimpleGraph
+
+universe u v w
+
+namespace HansenCograph
+
+/-!
+## 5. N(G) and Beta-integral normalization
+-/
+
+section NInvariant
+
+variable {V : Type u} [Fintype V] [DecidableEq V]
+
+/--
+Orthant-normalized Hansen volume invariant
+
+    N(G) = 2 * sum_S nu(G[S]) nu(G[Sᶜ]).
+-/
+noncomputable def N (G : SimpleGraph V) : ℝ :=
+  2 * ∑ s ∈ Finset.univ.powerset,
+    nuInduced G s * nuInduced G sᶜ
+
+theorem N_nonneg (G : SimpleGraph V) :
+    0 ≤ N G := by
+  classical
+  unfold N
+  apply mul_nonneg (by norm_num)
+  apply Finset.sum_nonneg
+  intro s hs
+  exact mul_nonneg (nu_nonneg _) (nu_nonneg _)
+
+theorem N_pos (G : SimpleGraph V) :
+    0 < N G := by
+  classical
+  have hterm :
+      0 < nuInduced G ∅ * nuInduced G (∅ : Finset V)ᶜ :=
+    mul_pos (nu_pos _) (nu_pos _)
+  have hle :
+      nuInduced G ∅ * nuInduced G (∅ : Finset V)ᶜ ≤
+        ∑ s ∈ Finset.univ.powerset,
+          nuInduced G s * nuInduced G sᶜ := by
+    apply Finset.single_le_sum
+      (s := Finset.univ.powerset)
+      (f := fun s => nuInduced G s * nuInduced G sᶜ)
+    · intro s hs
+      exact mul_nonneg (nu_nonneg _) (nu_nonneg _)
+    · simp
+  unfold N
+  nlinarith
+
+/-- Beta integral for integer exponents. -/
+theorem integral_pow_mul_one_sub_pow (a b : ℕ) :
+    (∫ x in (0 : ℝ)..1, x ^ a * (1 - x) ^ b)
+      =
+    (a.factorial : ℝ) * (b.factorial : ℝ) /
+      ((a + b + 1).factorial : ℝ) := by
+  apply Complex.ofReal_injective
+  conv_lhs => rw [← intervalIntegral.integral_ofReal]
+  have h : 0 < ((b : ℂ) + 1).re := by
+    simp
+    linarith
+  calc
+    (∫ x in (0 : ℝ)..1,
+        ((x ^ a * (1 - x) ^ b : ℝ) : ℂ)) =
+        Complex.betaIntegral ((a : ℂ) + 1) ((b : ℂ) + 1) := by
+      rw [Complex.betaIntegral]
+      apply intervalIntegral.integral_congr
+      intro x hx
+      simp [Complex.ofReal_pow]
+    _ = Complex.Gamma ((a : ℂ) + 1) * Complex.Gamma ((b : ℂ) + 1) /
+        Complex.Gamma (((a : ℂ) + 1) + ((b : ℂ) + 1)) := by
+      exact Complex.betaIntegral_eq_Gamma_mul_div _ _
+        (by simp only [Complex.add_re, Complex.natCast_re, Complex.one_re]; positivity) h
+    _ = ((a.factorial : ℝ) * (b.factorial : ℝ) /
+        ((a + b + 1).factorial : ℝ) : ℂ) := by
+      have hab : ((a : ℂ) + 1) + ((b : ℂ) + 1) =
+          ((a + b + 1 : ℕ) : ℂ) + 1 := by
+        push_cast
+        ring
+      rw [Complex.Gamma_nat_eq_factorial a,
+        Complex.Gamma_nat_eq_factorial b, hab,
+        Complex.Gamma_nat_eq_factorial (a + b + 1)]
+      push_cast
+      rfl
+  push_cast
+  rfl
+
+/--
+Exactly normalized identity
+
+    N(G) = 2 (m+1)! ∫_0^1 q_G(x) dx.
+-/
+theorem N_eq_two_factorial_mul_integral_q (G : SimpleGraph V) :
+    N G =
+      2 * ((Fintype.card V + 1).factorial : ℝ) *
+        (∫ x in (0 : ℝ)..1, q G x) := by
+  classical
+  unfold N q qCoeff
+  rw [intervalIntegral.integral_finsetSum]
+  · simp_rw [mul_assoc]
+    simp_rw [intervalIntegral.integral_const_mul]
+    simp_rw [integral_pow_mul_one_sub_pow]
+    congr 2
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro s hs
+    have hsle : s.card ≤ Fintype.card V := Finset.card_le_univ s
+    have hsum : s.card + (Fintype.card V - s.card) + 1 =
+        Fintype.card V + 1 := by
+      omega
+    rw [hsum]
+    have hsf : (s.card.factorial : ℝ) ≠ 0 := by positivity
+    have hcf : ((Fintype.card V - s.card).factorial : ℝ) ≠ 0 := by positivity
+    have hmf : ((Fintype.card V + 1).factorial : ℝ) ≠ 0 := by positivity
+    field_simp
+  · intro s hs
+    exact (by fun_prop : Continuous (fun x : ℝ =>
+      nuInduced G s * nuInduced G sᶜ /
+          ((s.card.factorial : ℝ) *
+            ((Fintype.card V - s.card).factorial : ℝ)) *
+        x ^ s.card * (1 - x) ^ (Fintype.card V - s.card))).intervalIntegrable
+          (μ := volume) 0 1
+
+theorem integral_q_pos (G : SimpleGraph V) :
+    0 < ∫ x in (0 : ℝ)..1, q G x := by
+  have hN := N_pos G
+  rw [N_eq_two_factorial_mul_integral_q] at hN
+  have hfac : 0 < ((Fintype.card V + 1).factorial : ℝ) := by
+    positivity
+  nlinarith
+
+end NInvariant
+
+/-!
+## 6. Disjoint union and join identities
+
+The mathematical identities are
+
+  q_{A ⊔ B} = q_A q_B
+
+and
+
+  N(A ∨ B) = N(A)N(B)/2.
+
+The normalized stable-volume primitives behind them are:
+
+  nu(A ⊔ B)
+    = binom(a+b,a) nu(A)nu(B),
+
+  nu(A ∨ B)
+    = nu(A)nu(B).
+
+The first comes from Cartesian products; the second from free sums.
+-/
+
+section UnionJoin
+
+variable {V : Type u} [Fintype V] [DecidableEq V]
+variable {W : Type v} [Fintype W] [DecidableEq W]
+
+/-- Split coordinates indexed by a sum into its two coordinate blocks. -/
+def sumCoordinateSplit :
+    ((V ⊕ W) → ℝ) ≃ₗ[ℝ] ((V → ℝ) × (W → ℝ)) where
+  toFun x := (fun v => x (.inl v), fun w => x (.inr w))
+  invFun p := Sum.elim p.1 p.2
+  left_inv x := by ext z; cases z <;> rfl
+  right_inv p := by ext z <;> rfl
+  map_add' x y := by ext z <;> rfl
+  map_smul' a x := by ext z <;> rfl
+
+/-- The vertices in the left summand of a finite set on a sum type. -/
+noncomputable def sumLeftPart (s : Finset (V ⊕ W)) : Finset V :=
+  s.preimage Sum.inl Sum.inl_injective.injOn
+
+/-- The vertices in the right summand of a finite set on a sum type. -/
+noncomputable def sumRightPart (s : Finset (V ⊕ W)) : Finset W :=
+  s.preimage Sum.inr Sum.inr_injective.injOn
+
+/-- Combine finite sets in the two summands. -/
+def sumFinset (s : Finset V) (t : Finset W) : Finset (V ⊕ W) :=
+  s.map ⟨Sum.inl, Sum.inl_injective⟩ ∪
+    t.map ⟨Sum.inr, Sum.inr_injective⟩
+
+@[simp]
+theorem mem_sumLeftPart (s : Finset (V ⊕ W)) (v : V) :
+    v ∈ sumLeftPart s ↔ Sum.inl v ∈ s := by
+  simp [sumLeftPart]
+
+@[simp]
+theorem mem_sumRightPart (s : Finset (V ⊕ W)) (w : W) :
+    w ∈ sumRightPart s ↔ Sum.inr w ∈ s := by
+  simp [sumRightPart]
+
+@[simp]
+theorem inl_mem_sumFinset (s : Finset V) (t : Finset W) (v : V) :
+    Sum.inl v ∈ sumFinset s t ↔ v ∈ s := by
+  simp [sumFinset]
+
+@[simp]
+theorem inr_mem_sumFinset (s : Finset V) (t : Finset W) (w : W) :
+    Sum.inr w ∈ sumFinset s t ↔ w ∈ t := by
+  simp [sumFinset]
+
+theorem sum_left_indep (A : SimpleGraph V) (B : SimpleGraph W)
+    {s : Finset (V ⊕ W)}
+    (hs : (A ⊕g B).IsIndepSet (↑s : Set (V ⊕ W))) :
+    A.IsIndepSet (↑(sumLeftPart s) : Set V) := by
+  intro u hu v hv huv hadj
+  exact hs (by simpa using hu) (by simpa using hv)
+    (fun h => huv (Sum.inl_injective h))
+    (by simpa [SimpleGraph.sum_adj] using hadj)
+
+theorem sum_right_indep (A : SimpleGraph V) (B : SimpleGraph W)
+    {s : Finset (V ⊕ W)}
+    (hs : (A ⊕g B).IsIndepSet (↑s : Set (V ⊕ W))) :
+    B.IsIndepSet (↑(sumRightPart s) : Set W) := by
+  intro u hu v hv huv hadj
+  exact hs (by simpa using hu) (by simpa using hv)
+    (fun h => huv (Sum.inr_injective h))
+    (by simpa [SimpleGraph.sum_adj] using hadj)
+
+theorem sumFinset_indep (A : SimpleGraph V) (B : SimpleGraph W)
+    {s : Finset V} {t : Finset W}
+    (hs : A.IsIndepSet (↑s : Set V))
+    (ht : B.IsIndepSet (↑t : Set W)) :
+    (A ⊕g B).IsIndepSet (↑(sumFinset s t) : Set (V ⊕ W)) := by
+  intro x hx y hy hxy
+  cases x with
+  | inl u =>
+      cases y with
+      | inl v =>
+          intro hadj
+          exact hs (by simpa using hx) (by simpa using hy)
+            (fun h => hxy (congrArg Sum.inl h))
+            (by simpa [SimpleGraph.sum_adj] using hadj)
+      | inr w => simp [SimpleGraph.sum_adj]
+  | inr u =>
+      cases y with
+      | inl v => simp [SimpleGraph.sum_adj]
+      | inr w =>
+          intro hadj
+          exact ht (by simpa using hx) (by simpa using hy)
+            (fun h => hxy (congrArg Sum.inr h))
+            (by simpa [SimpleGraph.sum_adj] using hadj)
+
+theorem sumCoordinateSplit_indicator (s : Finset (V ⊕ W)) :
+    sumCoordinateSplit (indicator s) =
+      (indicator (sumLeftPart s), indicator (sumRightPart s)) := by
+  ext z <;> simp [sumCoordinateSplit, indicator]
+
+theorem sumCoordinateSplit_sumFinset_indicator
+    (s : Finset V) (t : Finset W) :
+    sumCoordinateSplit (indicator (sumFinset s t)) =
+      (indicator s, indicator t) := by
+  ext z <;> simp [sumCoordinateSplit, indicator]
+
+theorem sumCoordinateSplit_image_stableIndicators
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    sumCoordinateSplit '' stableIndicators (A ⊕g B) =
+      stableIndicators A ×ˢ stableIndicators B := by
+  ext p
+  constructor
+  · rintro ⟨x, ⟨s, hs, rfl⟩, rfl⟩
+    rw [sumCoordinateSplit_indicator]
+    exact ⟨⟨sumLeftPart s, sum_left_indep A B hs, rfl⟩,
+      ⟨sumRightPart s, sum_right_indep A B hs, rfl⟩⟩
+  · rcases p with ⟨x, y⟩
+    rintro ⟨⟨s, hs, hx⟩, ⟨t, ht, hy⟩⟩
+    change (x, y) ∈ sumCoordinateSplit '' stableIndicators (A ⊕g B)
+    dsimp at hx hy
+    rw [hx, hy]
+    refine ⟨indicator (sumFinset s t), ?_, ?_⟩
+    · exact ⟨sumFinset s t, sumFinset_indep A B hs ht, rfl⟩
+    · exact sumCoordinateSplit_sumFinset_indicator s t
+
+theorem sumCoordinateSplit_image_stab
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    sumCoordinateSplit '' stab (A ⊕g B) = stab A ×ˢ stab B := by
+  unfold stab
+  calc
+    sumCoordinateSplit '' convexHull ℝ (stableIndicators (A ⊕g B)) =
+        convexHull ℝ (sumCoordinateSplit '' stableIndicators (A ⊕g B)) :=
+      LinearMap.image_convexHull sumCoordinateSplit.toLinearMap _
+    _ = convexHull ℝ (stableIndicators A ×ˢ stableIndicators B) := by
+      rw [sumCoordinateSplit_image_stableIndicators]
+    _ = convexHull ℝ (stableIndicators A) ×ˢ
+        convexHull ℝ (stableIndicators B) :=
+      convexHull_prod _ _
+
+theorem sumCoordinateSplit_measurePreserving :
+    MeasurePreserving (sumCoordinateSplit : ((V ⊕ W) → ℝ) →
+      ((V → ℝ) × (W → ℝ))) := by
+  simpa [sumCoordinateSplit, MeasurableEquiv.sumPiEquivProdPi,
+    Equiv.sumPiEquivProdPi] using
+      (volume_measurePreserving_sumPiEquivProdPi
+        (fun _ : V ⊕ W => ℝ))
+
+theorem stab_sum_eq_split_preimage (A : SimpleGraph V) (B : SimpleGraph W) :
+    stab (A ⊕g B) =
+      (sumCoordinateSplit : ((V ⊕ W) → ℝ) →
+        ((V → ℝ) × (W → ℝ))) ⁻¹' (stab A ×ˢ stab B) := by
+  ext x
+  constructor
+  · intro hx
+    rw [← sumCoordinateSplit_image_stab A B]
+    exact ⟨x, hx, rfl⟩
+  · intro hx
+    rw [← sumCoordinateSplit_image_stab A B] at hx
+    rcases hx with ⟨y, hy, hxy⟩
+    have : y = x := sumCoordinateSplit.injective hxy
+    simpa [this] using hy
+
+theorem volume_stab_sum (A : SimpleGraph V) (B : SimpleGraph W) :
+    volume (stab (A ⊕g B)) = volume (stab A) * volume (stab B) := by
+  have hpre := sumCoordinateSplit_measurePreserving.measure_preimage_emb
+    (MeasurableEquiv.sumPiEquivProdPi
+      (fun _ : V ⊕ W => ℝ)).measurableEmbedding (stab A ×ˢ stab B)
+  rw [stab_sum_eq_split_preimage A B]
+  rw [hpre, Measure.volume_eq_prod, Measure.prod_prod]
+
+theorem nu_sum (A : SimpleGraph V) (B : SimpleGraph W) :
+    nu (A ⊕g B)
+      =
+    (Nat.choose (Fintype.card V + Fintype.card W) (Fintype.card V) : ℝ) *
+      nu A * nu B := by
+  have hfac :
+      (((Fintype.card V + Fintype.card W).factorial : ℕ) : ℝ) =
+        (Nat.choose (Fintype.card V + Fintype.card W)
+            (Fintype.card V) : ℝ) *
+          (Fintype.card V).factorial * (Fintype.card W).factorial := by
+    norm_cast
+    simpa using (Nat.choose_mul_factorial_mul_factorial
+      (show Fintype.card V ≤ Fintype.card V + Fintype.card W by omega)).symm
+  unfold nu
+  rw [Fintype.card_sum, volume_stab_sum, ENNReal.toReal_mul, hfac]
+  ring
+
+/-- Embed the left coordinate space as the left axis of the product. -/
+def productAxisLeft (x : V → ℝ) : (V → ℝ) × (W → ℝ) := (x, 0)
+
+/-- Embed the right coordinate space as the right axis of the product. -/
+def productAxisRight (y : W → ℝ) : (V → ℝ) × (W → ℝ) := (0, y)
+
+def productAxisLeftLinear : (V → ℝ) →ₗ[ℝ] ((V → ℝ) × (W → ℝ)) where
+  toFun := productAxisLeft
+  map_add' x y := by ext <;> simp [productAxisLeft]
+  map_smul' a x := by ext <;> simp [productAxisLeft]
+
+def productAxisRightLinear : (W → ℝ) →ₗ[ℝ] ((V → ℝ) × (W → ℝ)) where
+  toFun := productAxisRight
+  map_add' x y := by ext <;> simp [productAxisRight]
+  map_smul' a x := by ext <;> simp [productAxisRight]
+
+@[simp]
+theorem graphJoin_adj_inl_inl (A : SimpleGraph V) (B : SimpleGraph W)
+    (u v : V) : (A ⊗g B).Adj (.inl u) (.inl v) ↔ A.Adj u v := by
+  simp only [graphJoin, SimpleGraph.compl_adj, ne_eq, SimpleGraph.sum_adj,
+    Sum.inl.injEq]
+  constructor
+  · rintro ⟨huv, h⟩
+    by_contra hn
+    exact h ⟨huv, hn⟩
+  · intro hadj
+    exact ⟨hadj.ne, fun h => h.2 hadj⟩
+
+@[simp]
+theorem graphJoin_adj_inr_inr (A : SimpleGraph V) (B : SimpleGraph W)
+    (u v : W) : (A ⊗g B).Adj (.inr u) (.inr v) ↔ B.Adj u v := by
+  simp only [graphJoin, SimpleGraph.compl_adj, ne_eq, SimpleGraph.sum_adj,
+    Sum.inr.injEq]
+  constructor
+  · rintro ⟨huv, h⟩
+    by_contra hn
+    exact h ⟨huv, hn⟩
+  · intro hadj
+    exact ⟨hadj.ne, fun h => h.2 hadj⟩
+
+@[simp]
+theorem graphJoin_adj_inl_inr (A : SimpleGraph V) (B : SimpleGraph W)
+    (u : V) (w : W) : (A ⊗g B).Adj (.inl u) (.inr w) := by
+  simp only [graphJoin, SimpleGraph.compl_adj, SimpleGraph.sum_adj, not_false_eq_true]
+  exact ⟨Sum.inl_ne_inr, trivial⟩
+
+theorem join_left_indep (A : SimpleGraph V) (B : SimpleGraph W)
+    {s : Finset (V ⊕ W)}
+    (hs : (A ⊗g B).IsIndepSet (↑s : Set (V ⊕ W))) :
+    A.IsIndepSet (↑(sumLeftPart s) : Set V) := by
+  intro u hu v hv huv hadj
+  exact hs (by simpa using hu) (by simpa using hv)
+    (fun h => huv (Sum.inl_injective h)) (by simpa using hadj)
+
+theorem join_right_indep (A : SimpleGraph V) (B : SimpleGraph W)
+    {s : Finset (V ⊕ W)}
+    (hs : (A ⊗g B).IsIndepSet (↑s : Set (V ⊕ W))) :
+    B.IsIndepSet (↑(sumRightPart s) : Set W) := by
+  intro u hu v hv huv hadj
+  exact hs (by simpa using hu) (by simpa using hv)
+    (fun h => huv (Sum.inr_injective h)) (by simpa using hadj)
+
+theorem join_indep_right_empty (A : SimpleGraph V) (B : SimpleGraph W)
+    {s : Finset (V ⊕ W)}
+    (hs : (A ⊗g B).IsIndepSet (↑s : Set (V ⊕ W)))
+    (hl : sumLeftPart s ≠ ∅) : sumRightPart s = ∅ := by
+  ext w
+  simp only [Finset.notMem_empty, iff_false]
+  intro hw
+  obtain ⟨u, hu⟩ := Finset.nonempty_iff_ne_empty.mpr hl
+  exact hs (by simpa using hu) (by simpa using hw) Sum.inl_ne_inr
+    (graphJoin_adj_inl_inr A B u w)
+
+theorem join_sumFinset_left_indep (A : SimpleGraph V) (B : SimpleGraph W)
+    {s : Finset V} (hs : A.IsIndepSet (↑s : Set V)) :
+    (A ⊗g B).IsIndepSet
+      (↑(sumFinset s (∅ : Finset W)) : Set (V ⊕ W)) := by
+  intro x hx y hy hxy
+  cases x with
+  | inl u =>
+      cases y with
+      | inl v =>
+          intro hadj
+          exact hs (by simpa using hx) (by simpa using hy)
+            (fun h => hxy (congrArg Sum.inl h)) (by simpa using hadj)
+      | inr w => simp at hy
+  | inr u => simp at hx
+
+theorem join_sumFinset_right_indep (A : SimpleGraph V) (B : SimpleGraph W)
+    {t : Finset W} (ht : B.IsIndepSet (↑t : Set W)) :
+    (A ⊗g B).IsIndepSet
+      (↑(sumFinset (∅ : Finset V) t) : Set (V ⊕ W)) := by
+  intro x hx y hy hxy
+  cases x with
+  | inl u => simp at hx
+  | inr u =>
+      cases y with
+      | inl v => simp at hy
+      | inr w =>
+          intro hadj
+          exact ht (by simpa using hx) (by simpa using hy)
+            (fun h => hxy (congrArg Sum.inr h)) (by simpa using hadj)
+
+theorem sumCoordinateSplit_image_stableIndicators_join
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    sumCoordinateSplit '' stableIndicators (A ⊗g B) =
+      (productAxisLeft '' stableIndicators A) ∪
+        (productAxisRight '' stableIndicators B) := by
+  ext p
+  constructor
+  · rintro ⟨x, ⟨s, hs, rfl⟩, rfl⟩
+    rw [sumCoordinateSplit_indicator]
+    by_cases hl : sumLeftPart s = ∅
+    · right
+      refine ⟨indicator (sumRightPart s),
+        ⟨sumRightPart s, join_right_indep A B hs, rfl⟩, ?_⟩
+      simp [productAxisRight, hl]
+    · left
+      have hr := join_indep_right_empty A B hs hl
+      refine ⟨indicator (sumLeftPart s),
+        ⟨sumLeftPart s, join_left_indep A B hs, rfl⟩, ?_⟩
+      simp [productAxisLeft, hr]
+  · rintro (⟨x, ⟨s, hs, rfl⟩, rfl⟩ | ⟨y, ⟨t, ht, rfl⟩, rfl⟩)
+    · refine ⟨indicator (sumFinset s (∅ : Finset W)), ?_, ?_⟩
+      · exact ⟨sumFinset s ∅, join_sumFinset_left_indep A B hs, rfl⟩
+      · rw [sumCoordinateSplit_sumFinset_indicator]
+        simp [productAxisLeft]
+    · refine ⟨indicator (sumFinset (∅ : Finset V) t), ?_, ?_⟩
+      · exact ⟨sumFinset ∅ t, join_sumFinset_right_indep A B ht, rfl⟩
+      · rw [sumCoordinateSplit_sumFinset_indicator]
+        simp [productAxisRight]
+
+theorem stableIndicators_nonempty (G : SimpleGraph V) :
+    (stableIndicators G).Nonempty := by
+  refine ⟨0, ∅, ?_, ?_⟩
+  · simp
+  · exact indicator_empty.symm
+
+/-- The stable-set polytope of a graph join is the free sum of the factors. -/
+theorem sumCoordinateSplit_image_stab_join
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    sumCoordinateSplit '' stab (A ⊗g B) =
+      convexJoin ℝ (productAxisLeft '' stab A) (productAxisRight '' stab B) := by
+  unfold stab
+  calc
+    sumCoordinateSplit '' convexHull ℝ (stableIndicators (A ⊗g B)) =
+        convexHull ℝ
+          (sumCoordinateSplit '' stableIndicators (A ⊗g B)) :=
+      LinearMap.image_convexHull sumCoordinateSplit.toLinearMap _
+    _ = convexHull ℝ
+        ((productAxisLeft '' stableIndicators A) ∪
+          (productAxisRight '' stableIndicators B)) := by
+      rw [sumCoordinateSplit_image_stableIndicators_join]
+    _ = convexJoin ℝ
+        (convexHull ℝ (productAxisLeft '' stableIndicators A))
+        (convexHull ℝ (productAxisRight '' stableIndicators B)) :=
+      convexHull_union
+        ((stableIndicators_nonempty A).image productAxisLeft)
+        ((stableIndicators_nonempty B).image productAxisRight)
+    _ = convexJoin ℝ
+        (productAxisLeft '' convexHull ℝ (stableIndicators A))
+        (productAxisRight '' convexHull ℝ (stableIndicators B)) := by
+      have hleft : convexHull ℝ
+          ((productAxisLeft (V := V) (W := W)) '' stableIndicators A) =
+          (productAxisLeft (V := V) (W := W)) ''
+            convexHull ℝ (stableIndicators A) := by
+        exact (LinearMap.image_convexHull
+          (productAxisLeftLinear (V := V) (W := W)) _).symm
+      have hright : convexHull ℝ
+          ((productAxisRight (V := V) (W := W)) '' stableIndicators B) =
+          (productAxisRight (V := V) (W := W)) ''
+            convexHull ℝ (stableIndicators B) := by
+        exact (LinearMap.image_convexHull
+          (productAxisRightLinear (V := V) (W := W)) _).symm
+      rw [hleft, hright]
+
+theorem nu_join (A : SimpleGraph V) (B : SimpleGraph W) :
+    nu (A ⊗g B) = nu A * nu B := by
+  /-
+  STAB(A ∨ B) is the free sum of STAB(A), STAB(B) in complementary
+  coordinate spaces.  The normalized volume is multiplicative.
+  -/
+  sorry
+
+/--
+The exact section-product identity for disjoint union.
+-/
+theorem q_sum (A : SimpleGraph V) (B : SimpleGraph W) (x : ℝ) :
+    q (A ⊕g B) x = q A x * q B x := by
+  /-
+  Combinatorial proof:
+    * every subset of V ⊕ W is S ⊔ T;
+    * induced graphs split;
+    * `nu_sum` contributes binomial coefficients;
+    * the factorials in `qCoeff` cancel those coefficients;
+    * the double sum factors.
+  -/
+  sorry
+
+/--
+Normalized join identity.
+-/
+theorem N_join (A : SimpleGraph V) (B : SimpleGraph W) :
+    N (A ⊗g B) = N A * N B / 2 := by
+  /-
+  Expand `N`; split subsets of `V ⊕ W`; use `nu_join`;
+  factor the double sum.
+  -/
+  sorry
+
+end UnionJoin
+
+end HansenCograph
