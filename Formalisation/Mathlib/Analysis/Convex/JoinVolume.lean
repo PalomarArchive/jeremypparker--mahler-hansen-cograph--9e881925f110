@@ -290,7 +290,38 @@ private lemma ae_measure_prodMk_preimage_eq_zero_of_measure_eq_zero
   apply measure_mono_null _ hx
   exact Set.preimage_mono (subset_toMeasurable (μ.prod ν) s)
 
-private lemma volume_eq_lintegral_fiber_of_nullMeasurableSet
+/-- Fubini's formula for a null-measurable subset of a product measure. -/
+lemma Measure.prod_apply_nullMeasurableSet
+    {α : Type*} {β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) (ν : Measure β) [SFinite ν]
+    {s : Set (α × β)} (hs : NullMeasurableSet s (μ.prod ν)) :
+    (μ.prod ν) s = ∫⁻ x : α, ν {y : β | (x, y) ∈ s} ∂μ := by
+  let M : Set (α × β) := toMeasurable (μ.prod ν) s
+  have hM : MeasurableSet M := measurableSet_toMeasurable _ _
+  have hsM : s =ᵐ[μ.prod ν] M := by
+    simpa [M] using hs.toMeasurable_ae_eq.symm
+  have hsec :
+      ∀ᵐ x : α ∂μ, (Prod.mk x ⁻¹' s) =ᵐ[ν] (Prod.mk x ⁻¹' M) := by
+    rcases ae_eq_set.mp hsM with ⟨hsM, hMs⟩
+    have hsMsec :=
+      ae_measure_prodMk_preimage_eq_zero_of_measure_eq_zero μ ν hsM
+    have hMssec :=
+      ae_measure_prodMk_preimage_eq_zero_of_measure_eq_zero μ ν hMs
+    filter_upwards [hsMsec, hMssec] with x hxsM hxMs
+    apply ae_eq_set.mpr
+    simpa only [Set.preimage_sdiff] using And.intro hxsM hxMs
+  calc
+    (μ.prod ν) s = (μ.prod ν) M := by
+      dsimp [M]
+      exact (measure_toMeasurable s).symm
+    _ = ∫⁻ x : α, ν (Prod.mk x ⁻¹' M) ∂μ := Measure.prod_apply hM
+    _ = ∫⁻ x : α, ν (Prod.mk x ⁻¹' s) ∂μ := by
+      apply lintegral_congr_ae
+      filter_upwards [hsec] with x hx
+      exact measure_congr hx.symm
+    _ = ∫⁻ x : α, ν {y : β | (x, y) ∈ s} ∂μ := by rfl
+
+lemma volume_eq_lintegral_fiber_of_nullMeasurableSet
     {V : Type u} {W : Type v} [Fintype V] [Fintype W]
     {J : Set ((V → ℝ) × (W → ℝ))}
     (hJ : NullMeasurableSet J volume) :

@@ -399,6 +399,11 @@ theorem graphJoin_adj_inl_inr (A : SimpleGraph V) (B : SimpleGraph W)
   simp only [graphJoin, SimpleGraph.compl_adj, SimpleGraph.sum_adj, not_false_eq_true]
   exact ⟨Sum.inl_ne_inr, trivial⟩
 
+@[simp]
+theorem graphJoin_adj_inr_inl (A : SimpleGraph V) (B : SimpleGraph W)
+    (w : W) (u : V) : (A ⊗g B).Adj (.inr w) (.inl u) :=
+  (graphJoin_adj_inl_inr A B u w).symm
+
 theorem join_left_indep (A : SimpleGraph V) (B : SimpleGraph W)
     {s : Finset (V ⊕ W)}
     (hs : (A ⊗g B).IsIndepSet (↑s : Set (V ⊕ W))) :
@@ -615,19 +620,231 @@ theorem nu_join (A : SimpleGraph V) (B : SimpleGraph W) :
     positivity
   field_simp
 
+private theorem sumLeftPart_sumFinset (s : Finset V) (t : Finset W) :
+    sumLeftPart (sumFinset s t) = s := by
+  ext v
+  simp
+
+private theorem sumRightPart_sumFinset (s : Finset V) (t : Finset W) :
+    sumRightPart (sumFinset s t) = t := by
+  ext w
+  simp
+
+private theorem sumFinset_parts (s : Finset (V ⊕ W)) :
+    sumFinset (sumLeftPart s) (sumRightPart s) = s := by
+  ext z
+  cases z <;> simp
+
+@[simp]
+private theorem card_sumFinset (s : Finset V) (t : Finset W) :
+    (sumFinset s t).card = s.card + t.card := by
+  unfold sumFinset
+  rw [Finset.card_union_of_disjoint]
+  · simp
+  · simp [Finset.disjoint_left]
+
+private theorem compl_sumFinset (s : Finset V) (t : Finset W) :
+    (sumFinset s t)ᶜ = sumFinset sᶜ tᶜ := by
+  ext z
+  cases z <;> simp
+
+private theorem sum_powerset_sumFinset
+    (f : Finset (V ⊕ W) → ℝ) :
+    ∑ u ∈ (Finset.univ : Finset (V ⊕ W)).powerset, f u =
+      ∑ s ∈ (Finset.univ : Finset V).powerset,
+        ∑ t ∈ (Finset.univ : Finset W).powerset,
+          f (sumFinset s t) := by
+  classical
+  rw [← Finset.sum_product
+    (Finset.univ : Finset V).powerset
+    (Finset.univ : Finset W).powerset
+    (fun p => f (sumFinset p.1 p.2))]
+  apply Finset.sum_bij
+      (fun u _ => (sumLeftPart u, sumRightPart u))
+  · intro u hu
+    simp
+  · intro u₁ hu₁ u₂ hu₂ h
+    have hleft : sumLeftPart u₁ = sumLeftPart u₂ := congrArg Prod.fst h
+    have hright : sumRightPart u₁ = sumRightPart u₂ := congrArg Prod.snd h
+    calc
+      u₁ = sumFinset (sumLeftPart u₁) (sumRightPart u₁) :=
+        (sumFinset_parts u₁).symm
+      _ = sumFinset (sumLeftPart u₂) (sumRightPart u₂) := by
+        rw [hleft, hright]
+      _ = u₂ := sumFinset_parts u₂
+  · rintro ⟨s, t⟩ hst
+    refine ⟨sumFinset s t, by simp, ?_⟩
+    simp [sumLeftPart_sumFinset, sumRightPart_sumFinset]
+  · intro u hu
+    rw [sumFinset_parts]
+
+private def inducedSumFinsetIso
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (s : Finset V) (t : Finset W) :
+    inducedFinset (A ⊕g B) (sumFinset s t) ≃g
+      inducedFinset A s ⊕g inducedFinset B t := by
+  classical
+  let e :
+      {z : V ⊕ W // z ∈ sumFinset s t} ≃
+        ({v : V // v ∈ s} ⊕ {w : W // w ∈ t}) :=
+    { toFun := fun z => by
+        rcases z with ⟨z, hz⟩
+        cases z with
+        | inl v => exact Sum.inl ⟨v, (inl_mem_sumFinset s t v).mp hz⟩
+        | inr w => exact Sum.inr ⟨w, (inr_mem_sumFinset s t w).mp hz⟩
+      invFun := fun z =>
+        match z with
+        | Sum.inl v => ⟨Sum.inl v.1, (inl_mem_sumFinset s t v.1).mpr v.2⟩
+        | Sum.inr w => ⟨Sum.inr w.1, (inr_mem_sumFinset s t w.1).mpr w.2⟩
+      left_inv := by
+        rintro ⟨z, hz⟩
+        cases z <;> rfl
+      right_inv := by
+        intro z
+        cases z with
+        | inl v => rcases v with ⟨v, hv⟩; rfl
+        | inr w => rcases w with ⟨w, hw⟩; rfl }
+  exact
+    { toEquiv := e
+      map_rel_iff' := by
+        rintro ⟨x, hx⟩ ⟨y, hy⟩
+        cases x <;> cases y <;>
+          simp [e, inducedFinset, SimpleGraph.sum_adj] }
+
+private def inducedJoinFinsetIso
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (s : Finset V) (t : Finset W) :
+    inducedFinset (A ⊗g B) (sumFinset s t) ≃g
+      inducedFinset A s ⊗g inducedFinset B t := by
+  classical
+  let e :
+      {z : V ⊕ W // z ∈ sumFinset s t} ≃
+        ({v : V // v ∈ s} ⊕ {w : W // w ∈ t}) :=
+    { toFun := fun z => by
+        rcases z with ⟨z, hz⟩
+        cases z with
+        | inl v => exact Sum.inl ⟨v, (inl_mem_sumFinset s t v).mp hz⟩
+        | inr w => exact Sum.inr ⟨w, (inr_mem_sumFinset s t w).mp hz⟩
+      invFun := fun z =>
+        match z with
+        | Sum.inl v => ⟨Sum.inl v.1, (inl_mem_sumFinset s t v.1).mpr v.2⟩
+        | Sum.inr w => ⟨Sum.inr w.1, (inr_mem_sumFinset s t w.1).mpr w.2⟩
+      left_inv := by
+        rintro ⟨z, hz⟩
+        cases z <;> rfl
+      right_inv := by
+        intro z
+        cases z with
+        | inl v => rcases v with ⟨v, hv⟩; rfl
+        | inr w => rcases w with ⟨w, hw⟩; rfl }
+  exact
+    { toEquiv := e
+      map_rel_iff' := by
+        rintro ⟨x, hx⟩ ⟨y, hy⟩
+        cases x <;> cases y <;>
+          simp [e, inducedFinset] }
+
+private theorem nuInduced_sumFinset
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (s : Finset V) (t : Finset W) :
+    nuInduced (A ⊕g B) (sumFinset s t) =
+      (Nat.choose (s.card + t.card) s.card : ℝ) *
+        nuInduced A s * nuInduced B t := by
+  unfold nuInduced
+  rw [nu_iso (inducedSumFinsetIso A B s t), nu_sum]
+  simp
+
+private theorem nuInduced_joinFinset
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (s : Finset V) (t : Finset W) :
+    nuInduced (A ⊗g B) (sumFinset s t) =
+      nuInduced A s * nuInduced B t := by
+  unfold nuInduced
+  rw [nu_iso (inducedJoinFinsetIso A B s t), nu_join]
+
+private theorem qCoeff_sumFinset
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (s : Finset V) (t : Finset W) :
+    qCoeff (A ⊕g B) (sumFinset s t) = qCoeff A s * qCoeff B t := by
+  classical
+  have hsle : s.card ≤ Fintype.card V := Finset.card_le_univ s
+  have htle : t.card ≤ Fintype.card W := Finset.card_le_univ t
+  have hremaining :
+      Fintype.card V + Fintype.card W - (s.card + t.card) =
+        (Fintype.card V - s.card) + (Fintype.card W - t.card) := by
+    omega
+  have hfac (a b : ℕ) :
+      (((a + b).factorial : ℕ) : ℝ) =
+        (Nat.choose (a + b) a : ℝ) * a.factorial * b.factorial := by
+    norm_cast
+    simpa using
+      (Nat.choose_mul_factorial_mul_factorial
+        (show a ≤ a + b by omega)).symm
+  unfold qCoeff
+  rw [compl_sumFinset, card_sumFinset, Fintype.card_sum, hremaining,
+    nuInduced_sumFinset, nuInduced_sumFinset,
+    Finset.card_compl, Finset.card_compl,
+    hfac s.card t.card,
+    hfac (Fintype.card V - s.card) (Fintype.card W - t.card)]
+  have hs : (s.card.factorial : ℝ) ≠ 0 := by positivity
+  have ht : (t.card.factorial : ℝ) ≠ 0 := by positivity
+  have hsc : ((Fintype.card V - s.card).factorial : ℝ) ≠ 0 := by positivity
+  have htc : ((Fintype.card W - t.card).factorial : ℝ) ≠ 0 := by positivity
+  have hchoose (a b : ℕ) : (Nat.choose (a + b) a : ℝ) ≠ 0 := by
+    exact_mod_cast (Nat.ne_of_gt (Nat.choose_pos (by omega : a ≤ a + b)))
+  field_simp [hchoose]
+
 /--
 The exact section-product identity for disjoint union.
 -/
 theorem q_sum (A : SimpleGraph V) (B : SimpleGraph W) (x : ℝ) :
     q (A ⊕g B) x = q A x * q B x := by
-  sorry
+  classical
+  unfold q
+  rw [sum_powerset_sumFinset]
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro s hs
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro t ht
+  rw [qCoeff_sumFinset, card_sumFinset, Fintype.card_sum]
+  have hremaining :
+      Fintype.card V + Fintype.card W - (s.card + t.card) =
+        (Fintype.card V - s.card) + (Fintype.card W - t.card) := by
+    have hsle : s.card ≤ Fintype.card V := Finset.card_le_univ s
+    have htle : t.card ≤ Fintype.card W := Finset.card_le_univ t
+    omega
+  rw [hremaining, pow_add, pow_add]
+  ring
 
 /--
 Normalized join identity.
 -/
 theorem N_join (A : SimpleGraph V) (B : SimpleGraph W) :
     N (A ⊗g B) = N A * N B / 2 := by
-  sorry
+  classical
+  unfold N
+  rw [sum_powerset_sumFinset]
+  simp_rw [compl_sumFinset, nuInduced_joinFinset]
+  have hfactor :
+      ∑ s ∈ (Finset.univ : Finset V).powerset,
+          ∑ t ∈ (Finset.univ : Finset W).powerset,
+            (nuInduced A s * nuInduced B t) *
+              (nuInduced A sᶜ * nuInduced B tᶜ) =
+        (∑ s ∈ (Finset.univ : Finset V).powerset,
+            nuInduced A s * nuInduced A sᶜ) *
+          (∑ t ∈ (Finset.univ : Finset W).powerset,
+            nuInduced B t * nuInduced B tᶜ) := by
+    rw [Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro s hs
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro t ht
+    ring
+  rw [hfactor]
+  ring
 
 end UnionJoin
 
