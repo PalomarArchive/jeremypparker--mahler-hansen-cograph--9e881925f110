@@ -1,13 +1,9 @@
-# formalisation
+# Proof of the Mahler conjecture for Hansen polytopes of cographs
 
-## GitHub configuration
+The Mahler conjecture says that the Mahler volume of a centrally symmetric convex body is always at least that of the hypercube of the same dimension.
 
-To set up your new GitHub repository, follow these steps:
+This repository proves that this is true for Hansen polytopes of cographs.
 
-* Under your repository name, click **Settings**.
-* In the **Actions** section of the sidebar, click "General".
-* Check the box **Allow GitHub Actions to create and approve pull requests**.
-* Click the **Pages** section of the settings sidebar.
-* In the **Source** dropdown menu, select "GitHub Actions".
+The formalised proof was written mostly by GPT 5.6.
 
-After following the steps above, you can remove this section from the README file.
+This repostiory also contains some results by Jonathan Ho taken from Lean Pool.
