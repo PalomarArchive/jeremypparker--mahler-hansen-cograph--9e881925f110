@@ -238,12 +238,102 @@ theorem integral_mul_gt_mul_integral_of_strict_monovary
         (∫ x in (0 : ℝ)..1, g x)
       <
     ∫ x in (0 : ℝ)..1, f x * g x := by
-  /-
-  Same covariance identity, but prove the double integral is strictly positive.
-  Continuity + one positive point => positive open rectangle.
-  Lebesgue measure of a nonempty open rectangle is positive.
-  -/
-  sorry
+  rcases hstrict with ⟨x₀, y₀, hx₀, hy₀, hDxy⟩
+  let D : ℝ → ℝ → ℝ := fun x y =>
+    (f x - f y) * (g x - g y)
+  let I : ℝ → ℝ := fun x => ∫ y in (0 : ℝ)..1, D x y
+  have hfi : IntervalIntegrable f volume 0 1 :=
+    hf.intervalIntegrable_of_Icc (by norm_num)
+  have hgi : IntervalIntegrable g volume 0 1 :=
+    hg.intervalIntegrable_of_Icc (by norm_num)
+  have hfgi : IntervalIntegrable (fun x => f x * g x) volume 0 1 :=
+    (hf.mul hg).intervalIntegrable_of_Icc (by norm_num)
+  have hDcont (x : ℝ) : ContinuousOn (D x) (Set.Icc (0 : ℝ) 1) := by
+    dsimp [D]
+    exact (continuousOn_const.sub hf).mul (continuousOn_const.sub hg)
+  have hInonneg : ∀ x ∈ Set.Ioc (0 : ℝ) 1, 0 ≤ I x := by
+    intro x hx
+    dsimp [I]
+    apply intervalIntegral.integral_nonneg (by norm_num)
+    intro y hy
+    exact hmono ⟨hx.1.le, hx.2⟩ hy
+  have hIx₀ : 0 < I x₀ := by
+    dsimp [I]
+    apply intervalIntegral.integral_pos (by norm_num) (hDcont x₀)
+    · intro y hy
+      exact hmono hx₀ ⟨hy.1.le, hy.2⟩
+    · exact ⟨y₀, hy₀, hDxy⟩
+  have hinner (x : ℝ) :
+      I x =
+        (f x * g x -
+          f x * (∫ y in (0 : ℝ)..1, g y) -
+          (∫ y in (0 : ℝ)..1, f y) * g x) +
+          (∫ y in (0 : ℝ)..1, f y * g y) := by
+    have hconst : IntervalIntegrable
+        (fun _ : ℝ => f x * g x) volume 0 1 :=
+      continuousOn_const.intervalIntegrable_of_Icc (by norm_num)
+    have hfxg : IntervalIntegrable
+        (fun y : ℝ => f x * g y) volume 0 1 :=
+      (continuousOn_const.mul hg).intervalIntegrable_of_Icc (by norm_num)
+    have hfygx : IntervalIntegrable
+        (fun y : ℝ => f y * g x) volume 0 1 :=
+      (hf.mul continuousOn_const).intervalIntegrable_of_Icc (by norm_num)
+    have hD : (fun y => D x y) =
+        (fun y => ((f x * g x - f x * g y) - f y * g x) +
+          f y * g y) := by
+      funext y
+      dsimp [D]
+      ring
+    dsimp [I]
+    rw [hD]
+    rw [intervalIntegral.integral_add
+      ((hconst.sub hfxg).sub hfygx) hfgi]
+    rw [intervalIntegral.integral_sub (hconst.sub hfxg) hfygx]
+    rw [intervalIntegral.integral_sub hconst hfxg]
+    rw [intervalIntegral.integral_const,
+      intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_mul_const]
+    norm_num
+  have hIcont : ContinuousOn I (Set.Icc (0 : ℝ) 1) := by
+    have hIeq : I = fun x =>
+        (f x * g x -
+          f x * (∫ y in (0 : ℝ)..1, g y) -
+          (∫ y in (0 : ℝ)..1, f y) * g x) +
+          (∫ y in (0 : ℝ)..1, f y * g y) := by
+      funext x
+      exact hinner x
+    rw [hIeq]
+    exact (((hf.mul hg).sub (hf.mul continuousOn_const)).sub
+      (continuousOn_const.mul hg)).add continuousOn_const
+  have hdoublepos : 0 < ∫ x in (0 : ℝ)..1, I x := by
+    apply intervalIntegral.integral_pos (by norm_num) hIcont hInonneg
+    exact ⟨x₀, hx₀, hIx₀⟩
+  have hfg_sub : IntervalIntegrable
+      (fun x => f x * g x -
+        f x * (∫ y in (0 : ℝ)..1, g y)) volume 0 1 :=
+    hfgi.sub (hfi.mul_const _)
+  have hthree : IntervalIntegrable
+      (fun x => f x * g x -
+        f x * (∫ y in (0 : ℝ)..1, g y) -
+        (∫ y in (0 : ℝ)..1, f y) * g x) volume 0 1 :=
+    hfg_sub.sub (hgi.const_mul _)
+  have hdouble :
+      (∫ x in (0 : ℝ)..1, I x) =
+        2 * ((∫ x in (0 : ℝ)..1, f x * g x) -
+          (∫ x in (0 : ℝ)..1, f x) *
+            (∫ x in (0 : ℝ)..1, g x)) := by
+    rw [intervalIntegral.integral_congr (fun x hx => hinner x)]
+    rw [intervalIntegral.integral_add hthree
+      (continuousOn_const.intervalIntegrable_of_Icc (by norm_num))]
+    rw [intervalIntegral.integral_sub hfg_sub (hgi.const_mul _)]
+    rw [intervalIntegral.integral_sub hfgi (hfi.mul_const _)]
+    rw [intervalIntegral.integral_mul_const,
+      intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_const]
+    norm_num
+    ring
+  rw [hdouble] at hdoublepos
+  nlinarith
 
 end IntegralChebyshev
 
