@@ -49,21 +49,21 @@ private def productAxisRight (V : Type u) (W : Type v) :
     ext <;> simp
 
 lemma convex_productAxisLeft_image
-    {V : Type u} {W : Type v} [Fintype V] [Fintype W]
+    {V : Type u} {W : Type v}
     (s : Set (V → ℝ)) (hs : Convex ℝ s) :
     Convex ℝ ((fun x : V → ℝ => (x, (0 : W → ℝ))) '' s) := by
   simpa [productAxisLeft] using
     hs.linear_image (productAxisLeft V W)
 
 lemma convex_productAxisRight_image
-    {V : Type u} {W : Type v} [Fintype V] [Fintype W]
+    {V : Type u} {W : Type v}
     (t : Set (W → ℝ)) (ht : Convex ℝ t) :
     Convex ℝ ((fun y : W → ℝ => ((0 : V → ℝ), y)) '' t) := by
   simpa [productAxisRight] using
     ht.linear_image (productAxisRight V W)
 
 lemma convex_convexJoin_productAxis
-    {V : Type u} {W : Type v} [Fintype V] [Fintype W]
+    {V : Type u} {W : Type v}
     (s : Set (V → ℝ)) (t : Set (W → ℝ))
     (hs : Convex ℝ s) (ht : Convex ℝ t) :
     Convex ℝ
@@ -97,7 +97,7 @@ lemma nullMeasurableSet_convexJoin_productAxis
 -/
 
 lemma mem_convexJoin_productAxis_iff
-    {V : Type u} {W : Type v} [Fintype V] [Fintype W]
+    {V : Type u} {W : Type v}
     {s : Set (V → ℝ)} {t : Set (W → ℝ)}
     {z : (V → ℝ) × (W → ℝ)} :
     z ∈
@@ -134,7 +134,7 @@ lemma mem_convexJoin_productAxis_iff
     simp
 
 lemma mem_convexJoin_productAxis_iff_exists_Icc
-    {V : Type u} {W : Type v} [Fintype V] [Fintype W]
+    {V : Type u} {W : Type v}
     {s : Set (V → ℝ)} {t : Set (W → ℝ)}
     {z : (V → ℝ) × (W → ℝ)} :
     z ∈
@@ -1020,14 +1020,11 @@ private theorem volume_convexJoin_productAxis_ennreal_of_card_right_pos
     convexJoin ℝ
       ((fun x : V → ℝ => (x, (0 : W → ℝ))) '' s)
       ((fun y : W → ℝ => ((0 : V → ℝ), y)) '' t)
-
   have hJnull : NullMeasurableSet J volume := by
     dsimp [J]
     exact nullMeasurableSet_convexJoin_productAxis s t hs ht
-
   have hrad :=
     remainingRadius_pow_lintegral s hs h0s hb
-
   calc
     volume J =
         ∫⁻ x : V → ℝ,
@@ -1093,7 +1090,6 @@ private theorem volume_convexJoin_productAxis_ennreal_card_right_zero
   classical
   let hWempty : IsEmpty W := Fintype.card_eq_zero_iff.mp hb
   let _ : IsEmpty W := hWempty
-
   have ht_univ : t = Set.univ := by
     ext y
     constructor
@@ -1102,12 +1098,10 @@ private theorem volume_convexJoin_productAxis_ennreal_card_right_zero
     · intro
       have hy : y = (0 : W → ℝ) := Subsingleton.elim _ _
       simpa [hy] using h0t
-
   have hTne :
       (((fun y : W → ℝ => ((0 : V → ℝ), y)) '' t) :
         Set ((V → ℝ) × (W → ℝ))).Nonempty := by
     exact ⟨((0 : V → ℝ), (0 : W → ℝ)), ⟨0, h0t, rfl⟩⟩
-
   have hTS :
       ((fun y : W → ℝ => ((0 : V → ℝ), y)) '' t) ⊆
         ((fun x : V → ℝ => (x, (0 : W → ℝ))) '' s) := by
@@ -1115,12 +1109,10 @@ private theorem volume_convexJoin_productAxis_ennreal_card_right_zero
     have hy0 : y = (0 : W → ℝ) := Subsingleton.elim _ _
     subst y
     exact ⟨0, h0s, rfl⟩
-
   have hSconv :
       Convex ℝ
         ((fun x : V → ℝ => (x, (0 : W → ℝ))) '' s) :=
     convex_productAxisLeft_image s hs
-
   have hjoin :
       convexJoin ℝ
           ((fun x : V → ℝ => (x, (0 : W → ℝ))) '' s)
@@ -1129,7 +1121,6 @@ private theorem volume_convexJoin_productAxis_ennreal_card_right_zero
     apply Set.Subset.antisymm
     · exact convexJoin_subset (fun _ hx => hx) hTS hSconv
     · exact subset_convexJoin_left hTne
-
   have hSprod :
       ((fun x : V → ℝ => (x, (0 : W → ℝ))) '' s) =
         s ×ˢ (Set.univ : Set (W → ℝ)) := by
@@ -1138,12 +1129,10 @@ private theorem volume_convexJoin_productAxis_ennreal_card_right_zero
     have hy0 : y = (0 : W → ℝ) := Subsingleton.elim _ _
     subst y
     simp
-
   have hvolW :
       volume (Set.univ : Set (W → ℝ)) = 1 := by
     rw [Measure.volume_pi_eq_dirac]
     simp
-
   calc
     volume
         (convexJoin ℝ

@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeremy P Parker
 -/
 import Formalisation.HansenCograph.Invariant
+import Formalisation.Mathlib.Analysis.Convex.BrunnMinkowski
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedFintypeInType false
@@ -350,6 +351,139 @@ section BrunnMinkowskiInterface
 
 variable {V : Type u} [Fintype V] [DecidableEq V]
 
+private theorem stableIndicators_finite (G : SimpleGraph V) :
+    (stableIndicators G).Finite := by
+  refine Set.Finite.subset (Set.finite_range (indicator : Finset V → V → ℝ)) ?_
+  rintro x ⟨s, hs, rfl⟩
+  exact Set.mem_range_self s
+
+private theorem isCompact_stab (G : SimpleGraph V) :
+    IsCompact (stab G) := by
+  exact (stableIndicators_finite G).isCompact_convexHull ℝ
+
+private theorem isCompact_sectionSet (G : SimpleGraph V) (x : ℝ) :
+    IsCompact (sectionSet G x) := by
+  unfold sectionSet
+  exact ((isCompact_stab G).smul x).add
+    ((isCompact_stab G).smul (-(1 - x)))
+
+private theorem convex_sectionSet (G : SimpleGraph V) (x : ℝ) :
+    Convex ℝ (sectionSet G x) := by
+  unfold sectionSet
+  exact ((convex_stab G).smul x).add
+    ((convex_stab G).smul (-(1 - x)))
+
+private theorem zero_mem_sectionSet (G : SimpleGraph V) (x : ℝ) :
+    (0 : V → ℝ) ∈ sectionSet G x := by
+  unfold sectionSet
+  rw [Set.mem_add]
+  refine ⟨0, ?_, 0, ?_, by simp⟩
+  · exact Set.mem_smul_set.mpr ⟨0, zero_mem_stab G, by simp⟩
+  · exact Set.mem_smul_set.mpr ⟨0, zero_mem_stab G, by simp⟩
+
+private theorem exists_weighted_stab
+    (G : SimpleGraph V) {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s)
+    {p q : V → ℝ} (hp : p ∈ stab G) (hq : q ∈ stab G) :
+    ∃ w ∈ stab G, r • p + s • q = (r + s) • w := by
+  by_cases hrs : r + s = 0
+  · have hr0 : r = 0 := by linarith
+    have hs0 : s = 0 := by linarith
+    subst r
+    subst s
+    exact ⟨0, zero_mem_stab G, by simp⟩
+  · have hrspos : 0 < r + s := lt_of_le_of_ne (add_nonneg hr hs) (Ne.symm hrs)
+    let a := r / (r + s)
+    let b := s / (r + s)
+    have ha : 0 ≤ a := div_nonneg hr hrspos.le
+    have hb : 0 ≤ b := div_nonneg hs hrspos.le
+    have hab : a + b = 1 := by
+      dsimp [a, b]
+      field_simp
+    refine ⟨a • p + b • q, (convex_stab G) hp hq ha hb hab, ?_⟩
+    dsimp [a, b]
+    ext v
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    field_simp
+
+private theorem sectionSet_combo_subset
+    (G : SimpleGraph V)
+    {x y a b : ℝ}
+    (hx : x ∈ Set.Icc (0 : ℝ) 1) (hy : y ∈ Set.Icc (0 : ℝ) 1)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
+    a • sectionSet G x + b • sectionSet G y ⊆
+      sectionSet G (a * x + b * y) := by
+  rintro z ⟨zx, hzx, zy, hzy, rfl⟩
+  rcases Set.mem_smul_set.mp hzx with ⟨sx, hsx, rfl⟩
+  rcases Set.mem_smul_set.mp hzy with ⟨sy, hsy, rfl⟩
+  rcases Set.mem_add.mp hsx with ⟨xp, hxp, xn, hxn, hsx'⟩
+  rcases Set.mem_add.mp hsy with ⟨yp, hyp, yn, hyn, hsy'⟩
+  rcases Set.mem_smul_set.mp hxp with ⟨p, hp, hxp'⟩
+  rcases Set.mem_smul_set.mp hxn with ⟨q, hq, hxn'⟩
+  rcases Set.mem_smul_set.mp hyp with ⟨p', hp', hyp'⟩
+  rcases Set.mem_smul_set.mp hyn with ⟨q', hq', hyn'⟩
+  have hax : 0 ≤ a * x := mul_nonneg ha hx.1
+  have hby : 0 ≤ b * y := mul_nonneg hb hy.1
+  obtain ⟨p'', hp'', hpcomb⟩ :=
+    exists_weighted_stab G hax hby hp hp'
+  have hanx : 0 ≤ a * (1 - x) :=
+    mul_nonneg ha (sub_nonneg.mpr hx.2)
+  have hbny : 0 ≤ b * (1 - y) :=
+    mul_nonneg hb (sub_nonneg.mpr hy.2)
+  obtain ⟨q'', hq'', hqcomb⟩ :=
+    exists_weighted_stab G hanx hbny hq hq'
+  have hqneg :
+      (-(1 - (a * x + b * y))) • q'' =
+        a • (-(1 - x) • q) + b • (-(1 - y) • q') := by
+    ext v
+    have hqv := congrFun hqcomb v
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hqv ⊢
+    have hcoeff :
+        1 - (a * x + b * y) = a * (1 - x) + b * (1 - y) := by
+      nlinarith
+    rw [hcoeff]
+    linear_combination hqv
+  unfold sectionSet
+  apply Set.mem_add.mpr
+  refine ⟨(a * x + b * y) • p'',
+    Set.smul_mem_smul_set hp'',
+    (-(1 - (a * x + b * y))) • q'',
+    Set.smul_mem_smul_set hq'', ?_⟩
+  subst sx
+  subst sy
+  subst xp
+  subst xn
+  subst yp
+  subst yn
+  rw [← hpcomb, hqneg]
+  module
+
+private theorem volume_smul_toReal
+    {S : Set (V → ℝ)} {r : ℝ} (hr : 0 ≤ r) :
+    (volume (r • S)).toReal =
+      r ^ Fintype.card V * (volume S).toReal := by
+  rw [Measure.addHaar_smul]
+  simp [abs_of_nonneg hr, abs_pow, pow_nonneg hr]
+
+private theorem rpow_nat_pow_inv
+    {r : ℝ} (hr : 0 ≤ r) (hcard : Fintype.card V ≠ 0) :
+    Real.rpow (r ^ Fintype.card V) ((Fintype.card V : ℝ)⁻¹) = r := by
+  rw [Real.rpow_eq_pow, ← Real.rpow_natCast, ← Real.rpow_mul hr]
+  have hcast : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hcard
+  rw [mul_inv_cancel₀ hcast, Real.rpow_one]
+
+private theorem sectionSet_smul_root
+    (G : SimpleGraph V) {x r : ℝ} (hr : 0 ≤ r)
+    (hcard : Fintype.card V ≠ 0) :
+    Real.rpow (volume (r • sectionSet G x)).toReal
+        ((Fintype.card V : ℝ)⁻¹) =
+      r * Real.rpow (volume (sectionSet G x)).toReal
+        ((Fintype.card V : ℝ)⁻¹) := by
+  rw [volume_smul_toReal hr]
+  simp only [Real.rpow_eq_pow]
+  rw [Real.mul_rpow (pow_nonneg hr _)
+    ENNReal.toReal_nonneg]
+  rw [← Real.rpow_eq_pow, rpow_nat_pow_inv hr hcard]
+
 /--
 Brunn--Minkowski/Brunn concavity interface.
 
@@ -360,12 +494,57 @@ theorem section_root_concave (G : SimpleGraph V) :
     Fintype.card V = 0 ∨
       ConcaveOn ℝ (Set.Icc (0 : ℝ) 1)
         (fun x => Real.rpow (q G x) ((Fintype.card V : ℝ)⁻¹)) := by
-  /-
-  For positive dimension this is Brunn concavity for the section-volume
-  function.  The zero-dimensional case is stated separately because the
-  exponent `1 / card V` is then meaningless geometrically.
-  -/
-  sorry
+  by_cases hzero : Fintype.card V = 0
+  · exact Or.inl hzero
+  right
+  let _ : Nonempty V := Fintype.card_pos_iff.mp (Nat.pos_of_ne_zero hzero)
+  refine ⟨convex_Icc (0 : ℝ) 1, ?_⟩
+  intro x hx y hy a b ha hb hab
+  have hcombo : a * x + b * y ∈ Set.Icc (0 : ℝ) 1 := by
+    constructor
+    · exact add_nonneg (mul_nonneg ha hx.1) (mul_nonneg hb hy.1)
+    · calc
+        a * x + b * y ≤ a * 1 + b * 1 := by
+          exact add_le_add
+            (mul_le_mul_of_nonneg_left hx.2 ha)
+            (mul_le_mul_of_nonneg_left hy.2 hb)
+        _ = 1 := by linarith
+  let A : Set (V → ℝ) := a • sectionSet G x
+  let B : Set (V → ℝ) := b • sectionSet G y
+  have hAcompact : IsCompact A := (isCompact_sectionSet G x).smul a
+  have hBcompact : IsCompact B := (isCompact_sectionSet G y).smul b
+  have hABcompact : IsCompact (A + B) := hAcompact.add hBcompact
+  have hAne : A.Nonempty := by
+    exact ⟨a • (0 : V → ℝ), Set.smul_mem_smul_set (zero_mem_sectionSet G x)⟩
+  have hBne : B.Nonempty := by
+    exact ⟨b • (0 : V → ℝ), Set.smul_mem_smul_set (zero_mem_sectionSet G y)⟩
+  have hbm := brunn_minkowski_fintype_toReal
+    hAne hAcompact.measurableSet hBne hBcompact.measurableSet
+    hABcompact.measurableSet hAcompact.measure_lt_top.ne
+    hBcompact.measure_lt_top.ne hABcompact.measure_lt_top.ne
+  have hsubset : A + B ⊆ sectionSet G (a * x + b * y) := by
+    exact sectionSet_combo_subset G hx hy ha hb hab
+  have hvol : (volume (A + B)).toReal ≤
+      (volume (sectionSet G (a * x + b * y))).toReal := by
+    exact ENNReal.toReal_mono
+      (isCompact_sectionSet G (a * x + b * y)).measure_lt_top.ne
+      (measure_mono hsubset)
+  have hrootmono :
+      Real.rpow (volume (A + B)).toReal ((Fintype.card V : ℝ)⁻¹) ≤
+        Real.rpow (volume (sectionSet G (a * x + b * y))).toReal
+          ((Fintype.card V : ℝ)⁻¹) :=
+    Real.rpow_le_rpow ENNReal.toReal_nonneg hvol (by positivity)
+  dsimp [A, B] at hbm
+  simp only [← Real.rpow_eq_pow] at hbm
+  rw [sectionSet_smul_root G ha hzero,
+    sectionSet_smul_root G hb hzero] at hbm
+  change a * Real.rpow (q G x) ((Fintype.card V : ℝ)⁻¹) +
+      b * Real.rpow (q G y) ((Fintype.card V : ℝ)⁻¹) ≤
+    Real.rpow (q G (a * x + b * y)) ((Fintype.card V : ℝ)⁻¹)
+  rw [q_eq_section_volume G hx.1 hx.2,
+    q_eq_section_volume G hy.1 hy.2,
+    q_eq_section_volume G hcombo.1 hcombo.2]
+  exact hbm.trans hrootmono
 
 /--
 The exact downstream consequence needed from Brunn--Minkowski.
@@ -543,12 +722,10 @@ Mathematical route:
 
   q constant
   => q(1/2)=q(0)
-  => equality in Brunn--Minkowski for P and -P
-  => STAB(G) centrally symmetric
-  => centre = (1/2,...,1/2)
-  => reflection of 0 is all-ones
-  => all-ones ∈ STAB(G)
-  => G has no edge.
+  => every projection coefficient has its minimum value
+  => an edge would make its singleton projection coefficient strictly larger
+  => G has no edge
+  => STAB(G) is the cube, hence centrally symmetric.
 
 Conversely, if G is edgeless, STAB(G) is the cube and q ≡ 1.
 -/
@@ -561,6 +738,254 @@ variable {V : Type u} [Fintype V] [DecidableEq V]
 def IsConstantFunction {α β : Sort*} (f : α → β) : Prop :=
   ∀ x y, f x = f y
 
+private noncomputable def projectionBox (G : SimpleGraph V) (s : Finset V) :
+    Set (V → ℝ) :=
+  (splitEquiv s) ⁻¹'
+    (stab (inducedFinset G s) ×ˢ stab (inducedFinset G sᶜ))
+
+private theorem mem_projectionBox_iff
+    (G : SimpleGraph V) (s : Finset V) (x : V → ℝ) :
+    x ∈ projectionBox G s ↔
+      restrictTo s x ∈ stab (inducedFinset G s) ∧
+      restrictTo sᶜ x ∈ stab (inducedFinset G sᶜ) := by
+  unfold projectionBox
+  change splitEquiv s x ∈
+      (stab (inducedFinset G s) ×ˢ stab (inducedFinset G sᶜ)) ↔ _
+  rw [splitEquiv_apply]
+  rfl
+
+private theorem stab_subset_projectionBox (G : SimpleGraph V) (s : Finset V) :
+    stab G ⊆ projectionBox G s := by
+  intro x hx
+  rw [mem_projectionBox_iff]
+  exact ⟨restrictTo_mem_stab G s hx, restrictTo_mem_stab G sᶜ hx⟩
+
+private theorem convex_projectionBox (G : SimpleGraph V) (s : Finset V) :
+    Convex ℝ (projectionBox G s) := by
+  intro x hx y hy a b ha hb hab
+  rw [mem_projectionBox_iff] at hx hy ⊢
+  have hs : restrictTo s (a • x + b • y) =
+      a • restrictTo s x + b • restrictTo s y := by
+    ext v
+    rfl
+  have hsc : restrictTo sᶜ (a • x + b • y) =
+      a • restrictTo sᶜ x + b • restrictTo sᶜ y := by
+    ext v
+    rfl
+  rw [hs, hsc]
+  constructor
+  · exact (convex_stab (inducedFinset G s)) hx.1 hy.1 ha hb hab
+  · exact (convex_stab (inducedFinset G sᶜ)) hx.2 hy.2 ha hb hab
+
+private theorem interior_projectionBox_nonempty
+    (G : SimpleGraph V) (s : Finset V) :
+    (interior (projectionBox G s)).Nonempty := by
+  obtain ⟨x, hx⟩ := interior_stab_nonempty G
+  exact ⟨x, interior_mono (stab_subset_projectionBox G s) hx⟩
+
+private theorem projectionBox_volume_toReal
+    (G : SimpleGraph V) (s : Finset V) :
+    (volume (projectionBox G s)).toReal =
+      (volume (stab (inducedFinset G s))).toReal *
+        (volume (stab (inducedFinset G sᶜ))).toReal := by
+  unfold projectionBox
+  rw [(splitEquiv_measurePreserving (V := V) s).measure_preimage_equiv]
+  rw [Measure.volume_eq_prod, Measure.prod_prod, ENNReal.toReal_mul]
+
+private theorem projectionBox_volume_ne_top
+    (G : SimpleGraph V) (s : Finset V) :
+    volume (projectionBox G s) ≠ ⊤ := by
+  unfold projectionBox
+  rw [(splitEquiv_measurePreserving (V := V) s).measure_preimage_equiv]
+  rw [Measure.volume_eq_prod, Measure.prod_prod]
+  exact ENNReal.mul_ne_top
+    (volume_stab_ne_top (inducedFinset G s))
+    (volume_stab_ne_top (inducedFinset G sᶜ))
+
+private theorem qCoeff_eq_projectionBox_volume
+    (G : SimpleGraph V) (s : Finset V) :
+    qCoeff G s = (volume (projectionBox G s)).toReal := by
+  rw [projectionBox_volume_toReal]
+  unfold qCoeff nuInduced nu
+  have hs : Fintype.card ↥(↑s : Set V) = s.card := by simp
+  have hsc : Fintype.card ↥(↑sᶜ : Set V) = Fintype.card V - s.card := by
+    rw [← Finset.card_compl s]
+    unfold Fintype.card
+    simp
+  rw [hs, hsc]
+  have hsf : (s.card.factorial : ℝ) ≠ 0 := by positivity
+  have hscf : ((Fintype.card V - s.card).factorial : ℝ) ≠ 0 := by positivity
+  field_simp
+
+private theorem projectionBox_empty (G : SimpleGraph V) :
+    projectionBox G ∅ = stab G := by
+  ext x
+  rw [mem_projectionBox_iff]
+  constructor
+  · rintro ⟨hempty, hfull⟩
+    have hext := extendZero_mem_stab G (∅ : Finset V)ᶜ hfull
+    convert hext using 1
+    ext v
+    simp [extendZero, restrictTo]
+  · intro hx
+    exact (stab_subset_projectionBox G ∅) hx
+
+private theorem qCoeff_empty_eq_volume_stab (G : SimpleGraph V) :
+    qCoeff G ∅ = (volume (stab G)).toReal := by
+  rw [qCoeff_eq_projectionBox_volume, projectionBox_empty]
+
+private theorem qCoeff_empty_le (G : SimpleGraph V) (s : Finset V) :
+    qCoeff G ∅ ≤ qCoeff G s := by
+  rw [qCoeff_empty_eq_volume_stab, qCoeff_eq_projectionBox_volume]
+  exact ENNReal.toReal_mono
+    (projectionBox_volume_ne_top G s)
+    (measure_mono (stab_subset_projectionBox G s))
+
+private theorem convex_eq_of_subset_of_volume_eq
+    {K L : Set (V → ℝ)}
+    (hKcompact : IsCompact K) (hLconvex : Convex ℝ L)
+    (hLint : (interior L).Nonempty) (hKL : K ⊆ L)
+    (hvol : volume K = volume L) : K = L := by
+  apply Set.Subset.antisymm hKL
+  have hinterior : interior L ⊆ K := by
+    intro x hx
+    by_contra hxK
+    let U := interior L \ K
+    have hUopen : IsOpen U :=
+      isOpen_interior.sdiff hKcompact.isClosed
+    have hUne : U.Nonempty := ⟨x, hx, hxK⟩
+    have hUpos : 0 < volume U := hUopen.measure_pos volume hUne
+    have hUsub : U ⊆ L \ K := by
+      exact Set.sdiff_subset_sdiff interior_subset (Set.Subset.rfl)
+    have hdiff : volume (L \ K) = 0 := by
+      rw [MeasureTheory.measure_sdiff hKL hKcompact.measurableSet.nullMeasurableSet
+        hKcompact.measure_lt_top.ne, ← hvol, tsub_self]
+    have hmono : (volume : Measure (V → ℝ)) U ≤ volume (L \ K) :=
+      measure_mono hUsub
+    rw [hdiff] at hmono
+    exact (not_lt_of_ge hmono) hUpos
+  have hclosure : closure (interior L) ⊆ K :=
+    closure_minimal hinterior hKcompact.isClosed
+  intro x hx
+  apply hclosure
+  rw [hLconvex.closure_interior_eq_closure_of_nonempty_interior hLint]
+  exact subset_closure hx
+
+private theorem qCoeff_singleton_lt_of_adj
+    (G : SimpleGraph V) {u v : V} (huv : G.Adj u v) :
+    qCoeff G ∅ < qCoeff G {u} := by
+  have hle := qCoeff_empty_le G {u}
+  rcases hle.lt_or_eq with hlt | heq
+  · exact hlt
+  · exfalso
+    have hreal :
+        (volume (stab G)).toReal =
+          (volume (projectionBox G {u})).toReal := by
+      rw [← qCoeff_empty_eq_volume_stab G,
+        ← qCoeff_eq_projectionBox_volume G {u}]
+      exact heq
+    have hvol : volume (stab G) = volume (projectionBox G {u}) := by
+      apply le_antisymm
+      · exact (ENNReal.toReal_le_toReal
+          (volume_stab_ne_top G)
+          (projectionBox_volume_ne_top G {u})).mp hreal.le
+      · exact (ENNReal.toReal_le_toReal
+          (projectionBox_volume_ne_top G {u})
+          (volume_stab_ne_top G)).mp hreal.ge
+    have hsets : stab G = projectionBox G {u} :=
+      convex_eq_of_subset_of_volume_eq
+        (isCompact_stab G) (convex_projectionBox G {u})
+        (interior_projectionBox_nonempty G {u})
+        (stab_subset_projectionBox G {u}) hvol
+    have hzbox : indicator ({u, v} : Finset V) ∈ projectionBox G {u} := by
+      rw [mem_projectionBox_iff]
+      constructor
+      · rw [restrictTo_indicator]
+        apply indicator_mem_stab
+        intro a ha b hb hab
+        exfalso
+        apply hab
+        apply Subtype.ext
+        have ha' : (a : V) = u := by simpa using a.property
+        have hb' : (b : V) = u := by simpa using b.property
+        exact ha'.trans hb'.symm
+      · rw [restrictTo_indicator]
+        apply indicator_mem_stab
+        intro a ha b hb hab
+        exfalso
+        apply hab
+        apply Subtype.ext
+        have ha' : (a : V) = u ∨ (a : V) = v := by
+          simpa [restrictFinset] using ha
+        have hb' : (b : V) = u ∨ (b : V) = v := by
+          simpa [restrictFinset] using hb
+        have hau : (a : V) ≠ u := by simpa using a.property
+        have hbu : (b : V) ≠ u := by simpa using b.property
+        exact (ha'.resolve_left hau).trans (hb'.resolve_left hbu).symm
+    have hz : indicator ({u, v} : Finset V) ∈ stab G := by
+      rw [hsets]
+      exact hzbox
+    have hedge := stab_edge_ineq G hz huv
+    have hu_mem : u ∈ ({u, v} : Finset V) := by simp
+    have hv_mem : v ∈ ({u, v} : Finset V) := by simp
+    rw [indicator_apply_mem hu_mem, indicator_apply_mem hv_mem] at hedge
+    norm_num at hedge
+
+private theorem q_zero_eq_qCoeff_empty (G : SimpleGraph V) :
+    q G 0 = qCoeff G ∅ := by
+  classical
+  unfold q
+  rw [Finset.sum_eq_single ∅]
+  · simp
+  · intro s hs hne
+    have hcard : 0 < s.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hne)
+    simp [zero_pow hcard.ne']
+  · simp
+
+private theorem q_mid_eq_scaled_coeff_sum (G : SimpleGraph V) :
+    q G (1 / 2 : ℝ) =
+      (1 / 2 : ℝ) ^ Fintype.card V *
+        ∑ s ∈ (Finset.univ : Finset V).powerset, qCoeff G s := by
+  classical
+  unfold q
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro s hs
+  have hcard : s.card + (Fintype.card V - s.card) = Fintype.card V :=
+    Nat.add_sub_of_le (Finset.card_le_univ s)
+  norm_num
+  calc
+    qCoeff G s * (1 / 2 : ℝ) ^ s.card *
+          (1 / 2 : ℝ) ^ (Fintype.card V - s.card) =
+        qCoeff G s * ((1 / 2 : ℝ) ^ s.card *
+          (1 / 2 : ℝ) ^ (Fintype.card V - s.card)) := by ring
+    _ = qCoeff G s * (1 / 2 : ℝ) ^ Fintype.card V := by
+      rw [← pow_add, hcard]
+    _ = (1 / 2 : ℝ) ^ Fintype.card V * qCoeff G s := by ring
+
+private theorem q_mid_gt_endpoint_of_adj
+    (G : SimpleGraph V) {u v : V} (huv : G.Adj u v) :
+    q G 0 < q G (1 / 2 : ℝ) := by
+  classical
+  let a := qCoeff G ∅
+  let P := (Finset.univ : Finset V).powerset
+  have hsum :
+      (∑ _s ∈ P, a) < ∑ s ∈ P, qCoeff G s := by
+    apply Finset.sum_lt_sum
+    · intro s hs
+      exact qCoeff_empty_le G s
+    · refine ⟨{u}, ?_, ?_⟩
+      · simp [P]
+      · exact qCoeff_singleton_lt_of_adj G huv
+  have hscale : 0 < (1 / 2 : ℝ) ^ Fintype.card V := by positivity
+  have hscaled := mul_lt_mul_of_pos_left hsum hscale
+  rw [q_zero_eq_qCoeff_empty, q_mid_eq_scaled_coeff_sum]
+  change a < (1 / 2 : ℝ) ^ Fintype.card V * ∑ s ∈ P, qCoeff G s
+  calc
+    a = (1 / 2 : ℝ) ^ Fintype.card V * ∑ _s ∈ P, a := by
+      simp [P]
+    _ < _ := hscaled
+
 /-- Equality in the section inequality makes `STAB(G)` centrally symmetric. -/
 theorem centrallySymmetric_stab_of_q_mid_eq_endpoint
     (G : SimpleGraph V)
@@ -568,7 +993,22 @@ theorem centrallySymmetric_stab_of_q_mid_eq_endpoint
     ∃ c : V → ℝ,
       ∀ x : V → ℝ,
         x ∈ stab G ↔ (2 • c - x) ∈ stab G := by
-  sorry
+  have hG : G = ⊥ := by
+    apply le_antisymm
+    · intro u v huv
+      have hstrict := q_mid_gt_endpoint_of_adj G huv
+      linarith
+    · exact bot_le
+  refine ⟨fun _ => (1 / 2 : ℝ), ?_⟩
+  rw [hG, stab_bot]
+  intro x
+  simp only [Set.mem_Icc, Pi.le_def, Pi.zero_apply, Pi.one_apply,
+    Pi.sub_apply, Pi.smul_apply]
+  constructor <;> rintro ⟨hlower, hupper⟩ <;> constructor <;> intro v
+  all_goals specialize hlower v
+  all_goals specialize hupper v
+  all_goals norm_num at *
+  all_goals linarith
 
 /--
 The only possible centre of symmetry of a stable-set polytope is
