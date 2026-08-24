@@ -3,10 +3,10 @@ version: "v0.4"
 project:
   name: "Mahler Conjecture for Hansen Polytopes of Cographs"
   description: >-
-    A Lean 4/Mathlib formalization of a sharp Mahler-volume theorem for Hansen
+    A Lean 4/Mathlib formalisation of a sharp Mahler-volume theorem for Hansen
     polytopes of finite cographs. It proves that the normalized Mahler volume
-    product of the Hansen polytope of a cograph is at least one, and
-    characterizes equality exactly by threshold graphs.
+    of the Hansen polytope of a cograph is at least one, and exactly one
+    if and only if it is a threshold graph.
   authors:
     - "Jeremy P Parker"
   license: "Apache-2.0"
