@@ -1,13 +1,8 @@
 /-
 Copyright (c) 2026 Jeremy Parker. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jeremy J Parker
-
-The volume of the free sum of two convex bodies in complementary coordinate
-subspaces, proved through one-sided egauge fibres and a layer-cake beta
-integral.
+Authors: Jeremy P Parker
 -/
-
 import Mathlib.Analysis.Convex.Join
 import Mathlib.Analysis.Convex.Measure
 import Mathlib.Analysis.Convex.EGauge

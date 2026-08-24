@@ -908,7 +908,7 @@ variable {V : Type u} [Fintype V] [DecidableEq V]
 /--
 Sharp Mahler inequality for Hansen polytopes of cographs.
 -/
-theorem hansen_cograph_mahler
+theorem hansen_cograph_mahler'
     (G : SimpleGraph V)
     (hG : IsCograph G) :
     1 ≤ mahlerRho (hansen G) := by
@@ -918,7 +918,7 @@ theorem hansen_cograph_mahler
 /--
 Equality characterization in cotree-threshold language.
 -/
-theorem hansen_cograph_mahler_eq_one_iff_threshold
+theorem hansen_cograph_mahler_eq_one_iff_threshold'
     (G : SimpleGraph V)
     (hG : IsCograph G) :
     mahlerRho (hansen G) = 1 ↔ IsThresholdGraph G := by
@@ -933,7 +933,7 @@ theorem hansen_cograph_mahler_eq_one_iff_thresholdStandard
     (G : SimpleGraph V)
     (hG : IsCograph G) :
     mahlerRho (hansen G) = 1 ↔ IsThresholdStandard G := by
-  rw [hansen_cograph_mahler_eq_one_iff_threshold G hG]
+  rw [hansen_cograph_mahler_eq_one_iff_threshold' G hG]
   exact threshold_cotree_iff_standard G
 
 end FinalTheorem
