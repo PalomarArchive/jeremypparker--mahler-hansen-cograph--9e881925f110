@@ -32,3 +32,13 @@ theorem hansen_cograph_mahler_eq_one_iff_threshold
     mahlerRho (hansen G) = 1 ↔ IsThresholdGraph G := by
   rw [mahlerRho_hansen_eq_graphRho_of_cograph G hG]
   exact cograph_graphRho_eq_one_iff_threshold G hG
+
+/--
+Sharp equality characterization in the standard isolated/dominating-vertex
+threshold language.
+-/
+theorem hansen_cograph_mahler_eq_one_iff_thresholdStandard
+    (G : SimpleGraph V)
+    (hG : IsCograph G) :
+    mahlerRho (hansen G) = 1 ↔ IsThresholdStandard G := by
+  exact HansenCograph.hansen_cograph_mahler_eq_one_iff_thresholdStandard G hG

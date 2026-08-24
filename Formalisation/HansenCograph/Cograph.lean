@@ -751,6 +751,19 @@ theorem threshold_cotree_iff_standard (G : SimpleGraph V) :
           rfl }
     exact (threshold_iso_iff eg).mp hG'
 
+/-- Every cotree-threshold graph is, in particular, a cograph. -/
+theorem isCograph_of_thresholdGraph (G : SimpleGraph V)
+    (hG : IsThresholdGraph G) :
+    IsCograph G := by
+  rcases hG with ⟨T, _, hIso⟩
+  exact ⟨T, hIso⟩
+
+/-- Every standard isolated/dominating-vertex threshold graph is a cograph. -/
+theorem isCograph_of_thresholdStandard (G : SimpleGraph V)
+    (hG : IsThresholdStandard G) :
+    IsCograph G :=
+  isCograph_of_thresholdGraph G ((threshold_cotree_iff_standard G).mpr hG)
+
 end StandardThreshold
 
 /-!
