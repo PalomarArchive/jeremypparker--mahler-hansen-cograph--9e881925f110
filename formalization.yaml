@@ -26,53 +26,75 @@ classification:
     - "05C75"
 
 sources:
-  - title: >-
-      Original result in this formalization: the sharp Mahler inequality for
-      Hansen polytopes of cographs, with equality exactly for threshold graphs
-    authors:
-      - "Jeremy Parker"
-    type: "original-proof"
-    relationship: "other"
+- title: >-
+    Sharp Mahler inequality for Hansen polytopes of cographs, with equality
+    exactly for threshold graphs
+  authors:
+    - "Jeremy Parker"
+  type: "original-proof"
+  relationship: "other"
+  note: >-
+    No previous statement or proof of this all-cograph theorem was located
+    in the literature search documented in LITERATURE_SEARCH.md (search
+    completed 2026-08-24). The closest prior source located is
+    Freij-Henze-Schmitt-Ziegler (2013), which proves that a Hansen polytope
+    is Hanner exactly for threshold graphs and reports experimental
+    Mahler-volume results for a special split-graph family, but does not
+    state or prove the theorem formalized here. The designation
+    `original-proof` means first presented here to the author's knowledge
+    after that search; it is not an assertion that the search is exhaustive.
+
+- title: "Face numbers of centrally symmetric polytopes produced from split graphs"
+  authors:
+    - "Ragnar Freij"
+    - "Matthias Henze"
+    - "Moritz W. Schmitt"
+    - "Günter M. Ziegler"
+  id: "doi:10.37236/3315"
+  type: "article"
+  location: "Definitions 2-7 and Theorem 8; Section 5"
+  relationship: "background"
+  note: >-
+    Supplies the standard stable-set/twisted-prism definition of Hansen
+    polytopes and proves that H(G) is a Hanner polytope if and only if G is
+    a threshold graph. It discusses the Mahler conjecture but does not state
+    the cograph theorem formalized here.
+
+- title: "Ein Übertragungsprinzip für konvexe Körper"
+  authors:
+    - "Kurt Mahler"
+  id: "doi:10.21136/CPMF.1939.109441"
+  type: "article"
+  location: "Časopis pro pěstování matematiky a fysiky 68 (1939), 93-102"
+  relationship: "background"
+  note: "Classical source for the volume-product problem underlying Mahler's conjecture."
+
+- title: "Minimal volume product near Hanner polytopes"
+  authors:
+    - "Jaegil Kim"
+  id: "doi:10.1016/j.jfa.2013.08.008"
+  type: "article"
+  location: "Journal of Functional Analysis 266 (2014), 2360-2402"
+  relationship: "background"
+  note: >-
+    Records the standard fact that Hanner polytopes have the cube/cross-polytope
+    Mahler volume and studies their local minimality.
+
+related_formalizations:
+  - id: "https://github.com/Vilin97/lean-pool/tree/9c296f447f48f3242df5e65e0b6120ddffcd79a7/LeanPool/Isoperimetric"
+    relationship: builds-on
     note: >-
-      This entry records the declared origin of the principal theorem for Palomar provenance purposes.
-
-  - title: "Face numbers of centrally symmetric polytopes produced from split graphs"
-    authors:
-      - "Ragnar Freij"
-      - "Matthias Henze"
-      - "Moritz W. Schmitt"
-      - "Günter M. Ziegler"
-    id: "doi:10.37236/3315"
-    type: "article"
-    location: "Definitions 2-7 and Theorem 8; Section 5"
-    relationship: "background"
-    note: >-
-      Supplies the standard stable-set/twisted-prism definition of Hansen
-      polytopes and proves that H(G) is a Hanner polytope if and only if G is
-      a threshold graph. It discusses the Mahler conjecture but does not state
-      the cograph theorem formalized here.
-
-  - title: "Ein Übertragungsprinzip für konvexe Körper"
-    authors:
-      - "Kurt Mahler"
-    id: "doi:10.21136/CPMF.1939.109441"
-    type: "article"
-    location: "Časopis pro pěstování matematiky a fysiky 68 (1939), 93-102"
-    relationship: "background"
-    note: "Classical source for the volume-product problem underlying Mahler's conjecture."
-
-  - title: "Minimal volume product near Hanner polytopes"
-    authors:
-      - "Jaegil Kim"
-    id: "doi:10.1016/j.jfa.2013.08.008"
-    type: "article"
-    location: "Journal of Functional Analysis 266 (2014), 2360-2402"
-    relationship: "background"
-    note: >-
-      Records the standard fact that Hanner polytopes have the cube/cross-polytope
-      Mahler volume and studies their local minimality.
-
-related_formalizations: []
+      This project reuses three Lean files authored by Jonathan Ho and
+      vendored from this exact Lean Pool revision: Basic.lean,
+      PrekopaLeindler.lean, and BrunnMinkowski.lean, stored locally as
+      PrekopaLeindlerBasic.lean, PrekopaLeindler.lean, and
+      BrunnMinkowski.lean. Ho's contribution is the formalization of the
+      Prékopa-Leindler and Brunn-Minkowski analytic infrastructure used
+      by this project. In particular, Correlation.lean uses
+      `brunn_minkowski_fintype_toReal` in the proof of
+      `section_root_concave`. The Hansen-polytope definitions, cograph
+      recursion, Mahler argument, and final theorem are developed
+      separately in this repository.
 
 status:
   scope: >-
@@ -130,6 +152,10 @@ alignment:
         normalized Mahler bound by the cotree-based threshold-graph predicate.
 
 acknowledgements: >-
-  The formalization uses Mathlib. Palomar's public submission policy and
-  PalomarTemplate were used to structure the project metadata. ChatGPT
-  (GPT-5.6 Sol) assisted with statement and metadata review.
+  This formalization uses Mathlib. The Prékopa-Leindler and
+  Brunn-Minkowski Lean files used as analytic proof infrastructure were
+  authored by Jonathan Ho and vendored from Vilin97/lean-pool at revision
+  9c296f447f48f3242df5e65e0b6120ddffcd79a7; see
+  related_formalizations for the precise relationship. The project was
+  developed with substantial assistance from GPT-5.6 Sol through ChatGPT
+  and Codex.
