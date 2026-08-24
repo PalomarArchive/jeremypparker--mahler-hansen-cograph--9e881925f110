@@ -30,6 +30,9 @@ We prove that `1 ≤ mahlerRho H(G)`, with equality if and only if `G` is thresh
 open MeasureTheory
 
 universe u
+
+namespace HansenCograph
+
 variable {V : Type u} [Fintype V] [DecidableEq V]
 
 /-- 0/1 indicator vector of a finite set of vertices. -/
@@ -118,6 +121,12 @@ noncomputable def mahlerRho
       x.1 * y.1 + ∑ v : V, x.2 v * y.2 v ≤ 1}
   (n.factorial : ℝ) * (volume K).toReal * (volume polarK).toReal /
     (4 : ℝ) ^ n
+
+end HansenCograph
+
+open HansenCograph
+
+variable {V : Type u} [Fintype V] [DecidableEq V]
 
 /--
 Sharp Mahler inequality for Hansen polytopes of cographs.
