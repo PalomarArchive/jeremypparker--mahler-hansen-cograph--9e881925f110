@@ -74,15 +74,28 @@ The direct source scan of `Formalisation/**/*.lean` found no occurrence of
 
 ## Kernel-check status
 
-The first `lake env lean HansenCograph/ProvenanceAudit.lean` attempt stopped
-before elaboration with:
+The earlier missing `StronglyMeasurable/Basic.olean.private` cache was a
+tool-state failure, not proof evidence.  After the scoped rebuild, the
+following actual command completed with exit code `0`:
 
-```
-failed to read file .../Mathlib/MeasureTheory/Function/
-StronglyMeasurable/Basic.olean.private
+```text
+lake env lean Formalisation/HansenCograph/ProvenanceAudit.lean
 ```
 
-Thus the source chain above must not be reported as kernel-audited until
-`ProvenanceAudit.lean` succeeds and prints the actual axioms of the endpoint
-and bridge declarations. The local rebuild of precisely that Mathlib module
-changes no source theorem.
+Each of the twenty `#print axioms` requests in that module reported exactly:
+
+```text
+[propext, Classical.choice, Quot.sound]
+```
+
+The checked declarations were the two independent threshold-to-cograph
+transports; `qCoeff_sumFinset`; `qCoeff_joinFinset`; the cotree antiblocker
+and geometric bridge declarations; `graphRho_compl`; `graphRho_mul_le_sum`;
+`Cotree.graphRho_ge_one`; `cograph_graphRho_ge_one`;
+`hansen_cograph_mahler'`; the standard-threshold equality corollary; and the
+three public `Solution` endpoints.  In particular, the report contains no
+`sorryAx` and no project-defined axiom.  The full ordered declaration list is
+kept in `HDA_PROVENANCE_EXPECTATIONS.md` and in the checked Lean source.
+
+This certifies the listed endpoint dependency declarations only.  It neither
+elaborates nor proves the separate HDA finite-array or coupled-tensor modules.

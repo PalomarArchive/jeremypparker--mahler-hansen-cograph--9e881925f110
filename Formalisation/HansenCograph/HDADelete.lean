@@ -159,7 +159,7 @@ def deleteVertex_join_inl_iso
       rintro ⟨z, hz⟩ ⟨w, hw⟩
       cases z <;> cases w <;>
         simp [deleteSumInlEquiv, deleteVertex, inducedFinset, graphJoin,
-          SimpleGraph.sum_adj] }
+          SimpleGraph.sum_adj, -compl_sum_eq_join] }
 
 /-- Deleting a right vertex commutes with graph join up to graph isomorphism. -/
 def deleteVertex_join_inr_iso
@@ -170,7 +170,7 @@ def deleteVertex_join_inr_iso
       rintro ⟨z, hz⟩ ⟨w, hw⟩
       cases z <;> cases w <;>
         simp [deleteSumInrEquiv, deleteVertex, inducedFinset, graphJoin,
-          SimpleGraph.sum_adj] }
+          SimpleGraph.sum_adj, -compl_sum_eq_join] }
 
 end DeleteVertexSumIso
 

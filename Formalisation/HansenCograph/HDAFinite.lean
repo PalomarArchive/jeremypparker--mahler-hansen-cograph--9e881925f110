@@ -52,7 +52,7 @@ theorem N_eq_two_sum_dArray (G : SimpleGraph V) :
     N G = 2 * ∑ i ∈ Finset.range (Fintype.card V + 1), dArray G i := by
   classical
   unfold N dArray sectionWeight
-  rw [Finset.powerset_card_disjiUnion, Finset.sum_disjiUnion]
+  rw [Finset.sum_powerset]
   simp
 
 /--
@@ -64,7 +64,7 @@ theorem q_eq_dPoly (G : SimpleGraph V) (x : ℝ) :
     q G x = dPoly (Fintype.card V) (dArray G) x := by
   classical
   unfold q dPoly dArray sectionWeight qCoeff
-  rw [Finset.powerset_card_disjiUnion, Finset.sum_disjiUnion]
+  rw [Finset.sum_powerset]
   simp only [Finset.card_univ]
   apply Finset.sum_congr rfl
   intro i hi
@@ -111,8 +111,21 @@ theorem weighted_delete_coeff (G : SimpleGraph V) (i : ℕ) :
               dArray (deleteVertex G v) i * dArray (deleteVertex Gᶜ v) h := by
         apply Finset.sum_congr rfl
         intro v hv
-        rw [Finset.sum_mul]
-        ring
+        calc
+          (2 * ∑ h ∈ Finset.range (Fintype.card V),
+              dArray (deleteVertex Gᶜ v) h) * dArray (deleteVertex G v) i =
+              2 * ((∑ h ∈ Finset.range (Fintype.card V),
+                dArray (deleteVertex Gᶜ v) h) * dArray (deleteVertex G v) i) :=
+            mul_assoc _ _ _
+          _ = 2 * ∑ h ∈ Finset.range (Fintype.card V),
+              dArray (deleteVertex Gᶜ v) h * dArray (deleteVertex G v) i := by
+            rw [Finset.sum_mul]
+          _ = 2 * ∑ h ∈ Finset.range (Fintype.card V),
+              dArray (deleteVertex G v) i * dArray (deleteVertex Gᶜ v) h := by
+            apply congrArg (fun z : ℝ => 2 * z)
+            apply Finset.sum_congr rfl
+            intro h hh
+            ring
       _ = 2 * ∑ v : V, ∑ h ∈ Finset.range (Fintype.card V),
             dArray (deleteVertex G v) i * dArray (deleteVertex Gᶜ v) h := by
         rw [Finset.mul_sum]
@@ -134,7 +147,7 @@ theorem deletion_tensor_identity (G : SimpleGraph V) (x : ℝ) :
   · have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr hV
     have hcard : Fintype.card V - 1 + 1 = Fintype.card V := by
       omega
-    simp_rw [q_eq_dPoly, card_deleteVertex, hcard]
+    simp_rw [q_eq_dPoly, card_deleteVertex]
     unfold dPoly
     rw [hcard]
     calc

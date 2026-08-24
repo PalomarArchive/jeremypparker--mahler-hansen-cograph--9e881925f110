@@ -17,11 +17,11 @@ namespace HansenCograph
 
 variable {V : Type u} [Fintype V] [DecidableEq V]
 
+omit [Fintype V] [DecidableEq V] in
 /--
 Independent definition-level audit of the cotree-threshold-to-cograph witness
 transport.  This deliberately does not invoke the exported convenience lemma.
 -/
-omit [Fintype V] [DecidableEq V] in
 theorem audit_isCograph_of_thresholdGraph
     (G : SimpleGraph V) (hG : IsThresholdGraph G) :
     IsCograph G := by

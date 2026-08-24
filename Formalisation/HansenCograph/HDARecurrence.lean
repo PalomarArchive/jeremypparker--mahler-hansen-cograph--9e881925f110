@@ -403,7 +403,9 @@ theorem dArray_sum
   apply Finset.sum_congr rfl
   intro j hj
   by_cases h : i + j = p
-  · rw [if_pos h, cardinal_fiber_product_factor]
+  · simpa only [if_pos h, Prod.fst, Prod.snd] using
+      (cardinal_fiber_product_factor A B
+        (sumSectionKernel (Fintype.card V) (Fintype.card W)) i j)
   · simp [h]
 
 /-- The exact cardinal-array convolution for a graph join. -/
@@ -427,7 +429,9 @@ theorem dArray_join
   apply Finset.sum_congr rfl
   intro j hj
   by_cases h : i + j = p
-  · rw [if_pos h, cardinal_fiber_product_factor]
+  · simpa only [if_pos h, Prod.fst, Prod.snd] using
+      (cardinal_fiber_product_factor A B
+        (joinSectionKernel (Fintype.card V) (Fintype.card W)) i j)
   · simp [h]
 
 /-!
