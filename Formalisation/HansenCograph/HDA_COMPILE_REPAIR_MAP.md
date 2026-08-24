@@ -267,6 +267,28 @@ for an undeclared coupled tensor recurrence.
   parser.  Moving the command—not the theorem or proof—made the audit module
   elaborate and print the recorded axioms.
 
+### Independent HDA axiom audit
+
+The separate command
+
+```text
+lake env lean Formalisation/HansenCograph/HDAAxiomAudit.lean
+```
+
+completed with exit code `0`.  Its 35 literal `#print axioms` reports cover
+every public theorem added by `HDADelete`, `HDAFinite`, and `HDARecurrence`,
+plus the four public deletion graph-isomorphism definitions.  Every report
+was exactly
+
+```text
+[propext, Classical.choice, Quot.sound]
+```
+
+Thus this is an independent kernel-axiom check of the finite deletion/array
+groundwork as well as an elaboration check.  It does not extend the theorem
+inventory: the coupled union/join deletion-tensor recurrences remain
+undeclared, and no HDA inequality is claimed.
+
 ### 1. `HDADelete.lean`
 
 Scope: the common deletion subtype, complement equality, and four graph
