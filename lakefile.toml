@@ -22,3 +22,9 @@ name = "Challenge"
 
 [[lean_lib]]
 name = "Solution"
+
+[[lean_lib]]
+name = "MahlerChallenge"
+
+[[lean_lib]]
+name = "MahlerSolution"
