@@ -124,7 +124,14 @@ state algebra: complement duality, exact union, the full four-case
 co-pointed-defect inequality, admissibility under join and union, and induction
 for expressions using both exact operations.
 
-`FaceFlagAxiomAudit.lean` audits these bridge and state-algebra declarations.
+`CographThreeDBound.lean` now supplies the exact singleton state and derives
+the numerical bound `s >= 3 ^ (n + 1)` both for the binary join/union language
+and directly for the existing cotree language.  Thus the lower-bound algebra
+and cotree induction are complete; the remaining `3^d` work is the geometric
+realization of these six state coordinates and the threshold equality bridge.
+
+`FaceFlagAxiomAudit.lean` and `CographThreeDAxiomAudit.lean` audit these bridge,
+state-algebra, and abstract-bound declarations.
 The next shared milestone is the complete-facet/geometric-face identification;
 after that the finite closed sets can realize the cardinal states used by the
 `3^d` endpoint.
