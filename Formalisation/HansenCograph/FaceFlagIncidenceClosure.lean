@@ -1,0 +1,251 @@
+/-
+Copyright (c) 2026 Jeremy Parker. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jeremy P Parker
+-/
+import Mathlib.Data.Set.Lattice
+import Mathlib.Data.SetLike.Basic
+import Mathlib.Data.SetLike.Fintype
+
+/-!
+# Finite incidence closures and the Hansen join fibre product
+
+This file formalizes the Galois-closure calculation underlying the face-poset
+transfer for a graph join.  It is stated for arbitrary signed incidence
+relations.  Consequently it contains no geometric assertion that the closed
+facet sets are the faces of a particular polytope; that identification is a
+separate Hansen vertex/facet theorem.
+
+The essential result is `joinFacetClosure_eq`.  Join facets are same-sign
+pairs of factor facets, and join vertices are the disjoint sum of factor
+vertices.  The theorem proves that common-facet closure in the join is exactly
+the same-sign product of the two projected factor closures, including the
+empty-model convention.
+-/
+
+open Set
+
+namespace HansenCograph
+
+section IncidenceClosure
+
+variable {V F : Type*}
+
+/-- Vertices incident to every facet in `T`. -/
+def incidenceModels (inc : V → F → Prop) (T : Set F) : Set V :=
+  {v | ∀ f ∈ T, inc v f}
+
+/-- Facets incident to every common model of `T`.
+
+If `T` has no common model, this is the full facet set. -/
+def incidenceClosure (inc : V → F → Prop) (T : Set F) : Set F :=
+  {f | ∀ v ∈ incidenceModels inc T, inc v f}
+
+theorem subset_incidenceClosure (inc : V → F → Prop) (T : Set F) :
+    T ⊆ incidenceClosure inc T := by
+  intro f hf v hv
+  exact hv f hf
+
+theorem incidenceModels_incidenceClosure_eq
+    (inc : V → F → Prop) (T : Set F) :
+    incidenceModels inc (incidenceClosure inc T) = incidenceModels inc T := by
+  apply Set.Subset.antisymm
+  · intro v hv f hf
+    exact hv f (subset_incidenceClosure inc T hf)
+  · intro v hv f hf
+    exact hf v hv
+
+theorem incidenceClosure_idem (inc : V → F → Prop) (T : Set F) :
+    incidenceClosure inc (incidenceClosure inc T) = incidenceClosure inc T := by
+  ext f
+  change (∀ v ∈ incidenceModels inc (incidenceClosure inc T), inc v f) ↔
+    (∀ v ∈ incidenceModels inc T, inc v f)
+  rw [incidenceModels_incidenceClosure_eq]
+
+theorem incidenceClosure_mono (inc : V → F → Prop) :
+    Monotone (incidenceClosure inc) := by
+  intro T U hTU f hf v hv
+  apply hf v
+  intro g hg
+  exact hv g (hTU hg)
+
+/-- Transport common-facet closure across a surjection of vertex labels and
+an equivalence of facet labels that preserve incidence.  This permits harmless
+duplication of vertex rows, as occurs for the shared Hansen apices at a graph
+join. -/
+theorem incidenceClosure_preimage_equiv
+    {V' F' : Type*}
+    (inc : V → F → Prop) (inc' : V' → F' → Prop)
+    (vertexMap : V → V') (facetEquiv : F ≃ F')
+    (hvertex : Function.Surjective vertexMap)
+    (hinc : ∀ v f, inc' (vertexMap v) (facetEquiv f) ↔ inc v f)
+    (T : Set F) :
+    facetEquiv ⁻¹' incidenceClosure inc' (facetEquiv '' T) =
+      incidenceClosure inc T := by
+  ext f
+  constructor
+  · intro hf v hv
+    apply (hinc v f).mp
+    apply hf (vertexMap v)
+    intro f' hf'
+    rcases hf' with ⟨g, hg, rfl⟩
+    exact (hinc v g).mpr (hv g hg)
+  · intro hf v' hv'
+    rcases hvertex v' with ⟨v, rfl⟩
+    apply (hinc v f).mpr
+    apply hf v
+    intro g hg
+    apply (hinc v g).mp
+    exact hv' (facetEquiv g) ⟨g, hg, rfl⟩
+
+/-- A closed set of facet labels.  Under a complete irredundant
+vertex--facet description these are anti-isomorphic to the faces, including
+the empty face. -/
+structure IncidenceClosedSet (inc : V → F → Prop) where
+  carrier : Set F
+  isClosed : incidenceClosure inc carrier = carrier
+
+instance (inc : V → F → Prop) : SetLike (IncidenceClosedSet inc) F where
+  coe := IncidenceClosedSet.carrier
+  coe_injective A B h := by
+    cases A
+    cases B
+    cases h
+    rfl
+
+@[ext]
+theorem IncidenceClosedSet.ext {inc : V → F → Prop}
+    {A B : IncidenceClosedSet inc} (h : (A : Set F) = B) : A = B :=
+  SetLike.coe_injective h
+
+/-- Face order is reverse inclusion of containing-facet sets. -/
+instance (inc : V → F → Prop) : PartialOrder (IncidenceClosedSet inc) where
+  le A B := (B : Set F) ⊆ A
+  le_refl _ := Set.Subset.rfl
+  le_trans _ _ _ hAB hBC := hBC.trans hAB
+  le_antisymm A B hAB hBA := IncidenceClosedSet.ext (Set.Subset.antisymm hBA hAB)
+
+/-- Close an arbitrary set of facets to obtain a closed-set face label. -/
+def incidenceClosedHull (inc : V → F → Prop) (T : Set F) :
+    IncidenceClosedSet inc :=
+  ⟨incidenceClosure inc T, incidenceClosure_idem inc T⟩
+
+@[simp]
+theorem incidenceClosedHull_coe (inc : V → F → Prop) (T : Set F) :
+    (incidenceClosedHull inc T : Set F) = incidenceClosure inc T := rfl
+
+/-- On finite label types the closed incidence face representation is finite. -/
+noncomputable instance [Finite F] (inc : V → F → Prop) :
+    Fintype (IncidenceClosedSet inc) := Fintype.ofFinite _
+
+end IncidenceClosure
+
+section JoinClosure
+
+variable {VA VB FA FB Sgn : Type*}
+
+/-- A join facet is a pair of factor facets having the same sign. -/
+abbrev SignedJoinFacet (signA : FA → Sgn) (signB : FB → Sgn) :=
+  {p : FA × FB // signA p.1 = signB p.2}
+
+/-- Incidence of a factor vertex with a same-sign join facet. -/
+def signedJoinIncidence
+    (incA : VA → FA → Prop) (incB : VB → FB → Prop)
+    {signA : FA → Sgn} {signB : FB → Sgn} :
+    VA ⊕ VB → SignedJoinFacet signA signB → Prop
+  | Sum.inl v, f => incA v f.1.1
+  | Sum.inr v, f => incB v f.1.2
+
+/-- Facets occurring as left components of members of `T`. -/
+def joinFacetProjLeft
+    {signA : FA → Sgn} {signB : FB → Sgn}
+    (T : Set (SignedJoinFacet signA signB)) : Set FA :=
+  {f | ∃ j ∈ T, j.1.1 = f}
+
+/-- Facets occurring as right components of members of `T`. -/
+def joinFacetProjRight
+    {signA : FA → Sgn} {signB : FB → Sgn}
+    (T : Set (SignedJoinFacet signA signB)) : Set FB :=
+  {f | ∃ j ∈ T, j.1.2 = f}
+
+/-- Same-sign pairs whose two components lie in the specified sets. -/
+def sameSignFacetProduct
+    {signA : FA → Sgn} {signB : FB → Sgn}
+    (A : Set FA) (B : Set FB) : Set (SignedJoinFacet signA signB) :=
+  {j | j.1.1 ∈ A ∧ j.1.2 ∈ B}
+
+theorem mem_join_models_inl_iff
+    (incA : VA → FA → Prop) (incB : VB → FB → Prop)
+    {signA : FA → Sgn} {signB : FB → Sgn}
+    (T : Set (SignedJoinFacet signA signB)) (v : VA) :
+    Sum.inl v ∈ incidenceModels (signedJoinIncidence incA incB) T ↔
+      v ∈ incidenceModels incA (joinFacetProjLeft T) := by
+  constructor
+  · intro hv f hf
+    rcases hf with ⟨j, hj, rfl⟩
+    exact hv j hj
+  · intro hv j hj
+    exact hv j.1.1 ⟨j, hj, rfl⟩
+
+theorem mem_join_models_inr_iff
+    (incA : VA → FA → Prop) (incB : VB → FB → Prop)
+    {signA : FA → Sgn} {signB : FB → Sgn}
+    (T : Set (SignedJoinFacet signA signB)) (v : VB) :
+    Sum.inr v ∈ incidenceModels (signedJoinIncidence incA incB) T ↔
+      v ∈ incidenceModels incB (joinFacetProjRight T) := by
+  constructor
+  · intro hv f hf
+    rcases hf with ⟨j, hj, rfl⟩
+    exact hv j hj
+  · intro hv j hj
+    exact hv j.1.2 ⟨j, hj, rfl⟩
+
+/-- The join has a common incident vertex exactly when at least one projected
+factor system has a common incident vertex. -/
+theorem signedJoin_models_nonempty_iff
+    (incA : VA → FA → Prop) (incB : VB → FB → Prop)
+    {signA : FA → Sgn} {signB : FB → Sgn}
+    (T : Set (SignedJoinFacet signA signB)) :
+    (incidenceModels (signedJoinIncidence incA incB) T).Nonempty ↔
+      (incidenceModels incA (joinFacetProjLeft T)).Nonempty ∨
+        (incidenceModels incB (joinFacetProjRight T)).Nonempty := by
+  constructor
+  · rintro ⟨v, hv⟩
+    cases v with
+    | inl v => exact Or.inl ⟨v, (mem_join_models_inl_iff incA incB T v).mp hv⟩
+    | inr v => exact Or.inr ⟨v, (mem_join_models_inr_iff incA incB T v).mp hv⟩
+  · rintro (hA | hB)
+    · rcases hA with ⟨v, hv⟩
+      exact ⟨Sum.inl v, (mem_join_models_inl_iff incA incB T v).mpr hv⟩
+    · rcases hB with ⟨v, hv⟩
+      exact ⟨Sum.inr v, (mem_join_models_inr_iff incA incB T v).mpr hv⟩
+
+/-- Coupled common-facet closure for a same-sign fibre-product incidence
+system.  The statement includes the case in which either projected model set
+is empty. -/
+theorem joinFacetClosure_eq
+    (incA : VA → FA → Prop) (incB : VB → FB → Prop)
+    {signA : FA → Sgn} {signB : FB → Sgn}
+    (T : Set (SignedJoinFacet signA signB)) :
+    incidenceClosure (signedJoinIncidence incA incB) T =
+      sameSignFacetProduct
+        (incidenceClosure incA (joinFacetProjLeft T))
+        (incidenceClosure incB (joinFacetProjRight T)) := by
+  ext j
+  constructor
+  · intro hj
+    constructor
+    · intro v hv
+      exact hj (Sum.inl v) ((mem_join_models_inl_iff incA incB T v).mpr hv)
+    · intro v hv
+      exact hj (Sum.inr v) ((mem_join_models_inr_iff incA incB T v).mpr hv)
+  · rintro ⟨hA, hB⟩ v hv
+    cases v with
+    | inl v =>
+        exact hA v ((mem_join_models_inl_iff incA incB T v).mp hv)
+    | inr v =>
+        exact hB v ((mem_join_models_inr_iff incA incB T v).mp hv)
+
+end JoinClosure
+
+end HansenCograph

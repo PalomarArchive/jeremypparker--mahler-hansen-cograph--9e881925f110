@@ -1,0 +1,14 @@
+/-
+Copyright (c) 2026 Jeremy Parker. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jeremy P Parker
+-/
+import Formalisation.HansenCographMahler
+
+/-!
+# Formalisation library root
+
+The public library root currently exports the kernel-checked cograph Mahler
+development.  The face-count and full-flag modules remain explicit imports
+until their geometric endpoints are complete.
+-/
