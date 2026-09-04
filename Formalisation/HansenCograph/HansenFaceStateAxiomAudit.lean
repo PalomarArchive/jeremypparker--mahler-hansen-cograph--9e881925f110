@@ -1,0 +1,15 @@
+/-
+Copyright (c) 2026 Jeremy Parker. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jeremy P Parker
+-/
+import Formalisation.HansenCograph.HansenFaceState
+
+/-! Kernel-axiom audit for the realized Hansen face-cardinality state. -/
+
+open HansenCograph
+
+#print axioms HansenCombinatorialFace.faceStrataEquiv
+#print axioms HansenCombinatorialFace.hansenFaceCount_eq_strata
+#print axioms HansenCombinatorialFace.hansenNonemptyFaceCount_eq_strata
+#print axioms HansenCombinatorialFace.hansenFaceCount_join

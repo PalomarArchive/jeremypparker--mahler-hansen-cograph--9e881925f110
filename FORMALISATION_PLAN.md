@@ -140,8 +140,12 @@ top, two apex-rooted, and neutral-or-empty strata.  `HansenFaceJoin.lean`
 constructs closed join faces from every compatible rooted or neutral factor
 pair, proves that both factor projections are recovered exactly, and proves
 that the resulting four-way code is equivalent to the complete finite join
-face lattice.  The exact cardinal recurrences for the six pointed-state
-coordinates are the next `3^d` bridge lemma.
+face lattice.  `HansenFaceState.lean` now packages the intrinsic four-way
+stratum equivalence, proves the two rooted strata equinumerous by central
+symmetry, identifies the actual nonempty-face count with the rooted/neutral
+total, and derives its exact graph-join cardinal formula.  The remaining
+`3^d` bridge work is to realize the distinguished-facet/corner coordinates
+and transport all six coordinates through complement and cotree evaluation.
 
 `CographThreeDState.lean` now proves the previously missing two-orientation
 state algebra: complement duality, exact union, the full four-case

@@ -387,7 +387,7 @@ noncomputable def joinNeutral
 
 /-- The four restricted-product codes for join faces. -/
 abbrev JoinFaceCode (A : SimpleGraph V) (B : SimpleGraph W) :=
-  PUnit ⊕ ((RootedPos A × RootedPos B) ⊕
+  PUnit.{1} ⊕ ((RootedPos A × RootedPos B) ⊕
     ((RootedNeg A × RootedNeg B) ⊕
       (NeutralOrEmpty A × NeutralOrEmpty B)))
 
