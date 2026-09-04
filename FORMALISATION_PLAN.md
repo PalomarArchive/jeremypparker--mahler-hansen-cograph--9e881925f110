@@ -143,9 +143,12 @@ that the resulting four-way code is equivalent to the complete finite join
 face lattice.  `HansenFaceState.lean` now packages the intrinsic four-way
 stratum equivalence, proves the two rooted strata equinumerous by central
 symmetry, identifies the actual nonempty-face count with the rooted/neutral
-total, and derives its exact graph-join cardinal formula.  The remaining
-`3^d` bridge work is to realize the distinguished-facet/corner coordinates
-and transport all six coordinates through complement and cotree evaluation.
+total, and derives its exact graph-join cardinal formula.  It also realizes
+the distinguished-facet corner and neutral strata, proves their exact product
+equivalences under graph join, and packages all six resulting cardinalities
+as a concrete `PointedFaceState` satisfying the exact abstract join equation.
+The remaining `3^d` bridge work is complement polarity, the singleton state,
+and transport through cotree evaluation.
 
 `CographThreeDState.lean` now proves the previously missing two-orientation
 state algebra: complement duality, exact union, the full four-case

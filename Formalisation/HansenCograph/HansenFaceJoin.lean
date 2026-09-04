@@ -71,6 +71,136 @@ abbrev AbstractJoinFace (A : SimpleGraph V) (B : SimpleGraph W) :=
       (signB := fun f : HansenFacetLabel B ↦ f.1)
       (hansenLabelIncidence A) (hansenLabelIncidence B))
 
+theorem hansenJoinFaceEquiv_contains_map
+    (A : SimpleGraph V) (B : SimpleGraph W) (C : AbstractJoinFace A B)
+    (vertex : HansenVertexLabel A ⊕ HansenVertexLabel B) :
+    (hansenJoinFaceEquiv A B C).ContainsVertex
+        (joinVertexLabelMap A B vertex) ↔
+      vertex ∈ incidenceModels
+        (signedJoinIncidence
+          (signA := fun f : HansenFacetLabel A ↦ f.1)
+          (signB := fun f : HansenFacetLabel B ↦ f.1)
+          (hansenLabelIncidence A) (hansenLabelIncidence B)) C := by
+  exact incidenceClosedTransportSurjEquiv_models
+    (signedJoinIncidence
+      (signA := fun f : HansenFacetLabel A ↦ f.1)
+      (signB := fun f : HansenFacetLabel B ↦ f.1)
+      (hansenLabelIncidence A) (hansenLabelIncidence B))
+    (hansenLabelIncidence (A ⊗g B))
+    (joinVertexLabelMap A B) (joinFacetLabelEquiv A B)
+    (joinVertexLabelMap_surjective A B)
+    (fun v f ↦ hansenLabelIncidence_join_map A B v f) C vertex
+
+theorem hansenJoinFaceEquiv_rootedPos_of_sign_neg
+    (A : SimpleGraph V) (B : SimpleGraph W) (C : AbstractJoinFace A B)
+    (hne : (C : Set (SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1))).Nonempty)
+    (hsign : ∀ facet : SignedJoinFacet
+        (fun f : HansenFacetLabel A ↦ f.1)
+        (fun f : HansenFacetLabel B ↦ f.1),
+      facet ∈ (C : Set _) → facet.1.1.1 = HansenSign.neg) :
+    (hansenJoinFaceEquiv A B C).IsRootedPos := by
+  constructor
+  · have hmodel : Sum.inl (emptyHansenVertex A HansenSign.pos) ∈
+        incidenceModels
+          (signedJoinIncidence
+            (signA := fun f : HansenFacetLabel A ↦ f.1)
+            (signB := fun f : HansenFacetLabel B ↦ f.1)
+            (hansenLabelIncidence A) (hansenLabelIncidence B)) C := by
+      intro facet hfacet
+      change hansenLabelIncidence A
+        (emptyHansenVertex A HansenSign.pos) facet.1.1
+      rw [emptyHansenVertex_incident_iff_ne]
+      rw [hsign facet hfacet]
+      decide
+    have h := (hansenJoinFaceEquiv_contains_map A B C
+      (Sum.inl (emptyHansenVertex A HansenSign.pos))).mpr hmodel
+    simpa [joinVertexLabelMap, joinVertexLabelLeft, emptyHansenVertex,
+      sumFinset] using h
+  · intro hcontains
+    have h := (hansenJoinFaceEquiv_contains_map A B C
+      (Sum.inl (emptyHansenVertex A HansenSign.neg))).mp
+      (by simpa [joinVertexLabelMap, joinVertexLabelLeft, emptyHansenVertex,
+          sumFinset] using hcontains)
+    rcases hne with ⟨facet, hfacet⟩
+    have hinc := h facet hfacet
+    change hansenLabelIncidence A
+      (emptyHansenVertex A HansenSign.neg) facet.1.1 at hinc
+    rw [emptyHansenVertex_incident_iff_ne] at hinc
+    exact hinc (hsign facet hfacet)
+
+theorem hansenJoinFaceEquiv_rootedNeg_of_sign_pos
+    (A : SimpleGraph V) (B : SimpleGraph W) (C : AbstractJoinFace A B)
+    (hne : (C : Set (SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1))).Nonempty)
+    (hsign : ∀ facet : SignedJoinFacet
+        (fun f : HansenFacetLabel A ↦ f.1)
+        (fun f : HansenFacetLabel B ↦ f.1),
+      facet ∈ (C : Set _) → facet.1.1.1 = HansenSign.pos) :
+    (hansenJoinFaceEquiv A B C).IsRootedNeg := by
+  constructor
+  · have hmodel : Sum.inl (emptyHansenVertex A HansenSign.neg) ∈
+        incidenceModels
+          (signedJoinIncidence
+            (signA := fun f : HansenFacetLabel A ↦ f.1)
+            (signB := fun f : HansenFacetLabel B ↦ f.1)
+            (hansenLabelIncidence A) (hansenLabelIncidence B)) C := by
+      intro facet hfacet
+      change hansenLabelIncidence A
+        (emptyHansenVertex A HansenSign.neg) facet.1.1
+      rw [emptyHansenVertex_incident_iff_ne]
+      rw [hsign facet hfacet]
+      decide
+    have h := (hansenJoinFaceEquiv_contains_map A B C
+      (Sum.inl (emptyHansenVertex A HansenSign.neg))).mpr hmodel
+    simpa [joinVertexLabelMap, joinVertexLabelLeft, emptyHansenVertex,
+      sumFinset] using h
+  · intro hcontains
+    have h := (hansenJoinFaceEquiv_contains_map A B C
+      (Sum.inl (emptyHansenVertex A HansenSign.pos))).mp
+      (by simpa [joinVertexLabelMap, joinVertexLabelLeft, emptyHansenVertex,
+          sumFinset] using hcontains)
+    rcases hne with ⟨facet, hfacet⟩
+    have hinc := h facet hfacet
+    change hansenLabelIncidence A
+      (emptyHansenVertex A HansenSign.pos) facet.1.1 at hinc
+    rw [emptyHansenVertex_incident_iff_ne] at hinc
+    exact hinc (hsign facet hfacet)
+
+theorem hansenJoinFaceEquiv_neutral_of_both_signs
+    (A : SimpleGraph V) (B : SimpleGraph W) (C : AbstractJoinFace A B)
+    (negFacet posFacet : SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1))
+    (hnegMem : negFacet ∈ (C : Set _))
+    (hneg : negFacet.1.1.1 = HansenSign.neg)
+    (hposMem : posFacet ∈ (C : Set _))
+    (hpos : posFacet.1.1.1 = HansenSign.pos) :
+    (hansenJoinFaceEquiv A B C).IsNeutralOrEmpty := by
+  constructor
+  · intro hcontains
+    have h := (hansenJoinFaceEquiv_contains_map A B C
+      (Sum.inl (emptyHansenVertex A HansenSign.pos))).mp
+      (by simpa [joinVertexLabelMap, joinVertexLabelLeft, emptyHansenVertex,
+          sumFinset] using hcontains)
+    have hinc := h posFacet hposMem
+    change hansenLabelIncidence A
+      (emptyHansenVertex A HansenSign.pos) posFacet.1.1 at hinc
+    rw [emptyHansenVertex_incident_iff_ne] at hinc
+    exact hinc hpos
+  · intro hcontains
+    have h := (hansenJoinFaceEquiv_contains_map A B C
+      (Sum.inl (emptyHansenVertex A HansenSign.neg))).mp
+      (by simpa [joinVertexLabelMap, joinVertexLabelLeft, emptyHansenVertex,
+          sumFinset] using hcontains)
+    have hinc := h negFacet hnegMem
+    change hansenLabelIncidence A
+      (emptyHansenVertex A HansenSign.neg) negFacet.1.1 at hinc
+    rw [emptyHansenVertex_incident_iff_ne] at hinc
+    exact hinc hneg
+
 /-- Closed left factor extracted from an abstract join face. -/
 def joinLeftFactor (A : SimpleGraph V) (B : SimpleGraph W)
     (C : AbstractJoinFace A B) : HansenCombinatorialFace A :=

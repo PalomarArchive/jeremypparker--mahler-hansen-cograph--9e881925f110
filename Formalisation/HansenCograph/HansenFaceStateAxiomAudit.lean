@@ -13,3 +13,9 @@ open HansenCograph
 #print axioms HansenCombinatorialFace.hansenFaceCount_eq_strata
 #print axioms HansenCombinatorialFace.hansenNonemptyFaceCount_eq_strata
 #print axioms HansenCombinatorialFace.hansenFaceCount_join
+#print axioms HansenCombinatorialFace.joinRootedPosEquiv
+#print axioms HansenCombinatorialFace.joinNeutralEquiv
+#print axioms HansenCombinatorialFace.joinCornerEquiv
+#print axioms HansenCombinatorialFace.joinNeutralDistinguishedEquiv
+#print axioms HansenCombinatorialFace.hansenPointedFaceState_s
+#print axioms HansenCombinatorialFace.hansenPointedFaceState_join
