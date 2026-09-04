@@ -135,6 +135,13 @@ for any finite incidence matrix, including reversal of the face order.
 stable-set vertices and clique facets and proves that complementation exactly
 transposes the signed Hansen incidence matrix.
 
+`HansenFaceStrata.lean` intrinsically splits the finite face lattice into its
+top, two apex-rooted, and neutral-or-empty strata.  `HansenFaceJoin.lean`
+constructs closed join faces from every compatible rooted or neutral factor
+pair and proves that both factor projections are recovered exactly.
+Surjectivity of this restricted-product classification is the next `3^d`
+bridge lemma.
+
 `CographThreeDState.lean` now proves the previously missing two-orientation
 state algebra: complement duality, exact union, the full four-case
 co-pointed-defect inequality, admissibility under join and union, and induction

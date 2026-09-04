@@ -1,0 +1,17 @@
+/-
+Copyright (c) 2026 Jeremy Parker. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jeremy P Parker
+-/
+import Formalisation.HansenCograph.HansenFaceJoin
+
+/-! Kernel-axiom audit for Hansen apex strata and join-face construction. -/
+
+open HansenCograph
+
+#print axioms HansenCombinatorialFace.eq_top_iff_contains_both
+#print axioms HansenCombinatorialFace.strata_cases
+#print axioms hansenJoinFaceEquiv
+#print axioms HansenCombinatorialFace.joinRootedPos
+#print axioms HansenCombinatorialFace.joinRootedNeg
+#print axioms HansenCombinatorialFace.joinNeutral

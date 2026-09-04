@@ -155,11 +155,13 @@ def incidenceClosedDualEquiv (inc : V → F → Prop) :
     change incidenceClosure (dualIncidence inc) C = C.carrier
     exact C.isClosed
 
-/-- Transport closed incidence sets across equivalences of both label types. -/
-def incidenceClosedTransportEquiv
+/-- Transport closed incidence sets across a surjection of vertex labels and
+an equivalence of facet labels. -/
+def incidenceClosedTransportSurjEquiv
     {V' F' : Type*} (inc : V → F → Prop) (inc' : V' → F' → Prop)
-    (vertexEquiv : V ≃ V') (facetEquiv : F ≃ F')
-    (hinc : ∀ v f, inc' (vertexEquiv v) (facetEquiv f) ↔ inc v f) :
+    (vertexMap : V → V') (facetEquiv : F ≃ F')
+    (hvertex : Function.Surjective vertexMap)
+    (hinc : ∀ v f, inc' (vertexMap v) (facetEquiv f) ↔ inc v f) :
     IncidenceClosedSet inc ≃ IncidenceClosedSet inc' where
   toFun C :=
     { carrier := facetEquiv '' C
@@ -170,8 +172,8 @@ def incidenceClosedTransportEquiv
           have hf : f ∈ C.carrier := by
             rw [← C.isClosed]
             exact (Set.ext_iff.mp
-              (incidenceClosure_preimage_equiv inc inc' vertexEquiv facetEquiv
-                vertexEquiv.surjective hinc C) f).mp hf'
+              (incidenceClosure_preimage_equiv inc inc' vertexMap facetEquiv
+                hvertex hinc C) f).mp hf'
           exact ⟨f, hf, rfl⟩
         · exact subset_incidenceClosure inc' (facetEquiv '' C) }
   invFun C :=
@@ -184,8 +186,8 @@ def incidenceClosedTransportEquiv
             have himage : facetEquiv '' (facetEquiv.symm '' (C : Set F')) =
                 (C : Set F') := by simp
             have hclosedImage := (Set.ext_iff.mp
-              (incidenceClosure_preimage_equiv inc inc' vertexEquiv facetEquiv
-                vertexEquiv.surjective hinc (facetEquiv.symm '' (C : Set F'))) f).mpr hf
+              (incidenceClosure_preimage_equiv inc inc' vertexMap facetEquiv
+                hvertex hinc (facetEquiv.symm '' (C : Set F'))) f).mpr hf
             rwa [himage] at hclosedImage
           exact ⟨facetEquiv f, hpre, by simp⟩
         · exact subset_incidenceClosure inc (facetEquiv.symm '' C) }
@@ -197,6 +199,15 @@ def incidenceClosedTransportEquiv
     apply IncidenceClosedSet.ext
     change facetEquiv '' (facetEquiv.symm '' (C : Set F')) = (C : Set F')
     simp
+
+/-- Transport closed incidence sets across equivalences of both label types. -/
+def incidenceClosedTransportEquiv
+    {V' F' : Type*} (inc : V → F → Prop) (inc' : V' → F' → Prop)
+    (vertexEquiv : V ≃ V') (facetEquiv : F ≃ F')
+    (hinc : ∀ v f, inc' (vertexEquiv v) (facetEquiv f) ↔ inc v f) :
+    IncidenceClosedSet inc ≃ IncidenceClosedSet inc' :=
+  incidenceClosedTransportSurjEquiv inc inc' vertexEquiv facetEquiv
+    vertexEquiv.surjective hinc
 
 /-- Face order is reverse inclusion of containing-facet sets. -/
 instance (inc : V → F → Prop) : PartialOrder (IncidenceClosedSet inc) where
@@ -269,6 +280,34 @@ def sameSignFacetProduct
     (A : Set FA) (B : Set FB) : Set (SignedJoinFacet signA signB) :=
   {j | j.1.1 ∈ A ∧ j.1.2 ∈ B}
 
+theorem joinFacetProjLeft_sameSignFacetProduct_eq
+    {signA : FA → Sgn} {signB : FB → Sgn}
+    (A : Set FA) (B : Set FB)
+    (hmatch : ∀ a ∈ A, ∃ b ∈ B, signA a = signB b) :
+    joinFacetProjLeft (signA := signA) (signB := signB)
+      (sameSignFacetProduct (signA := signA) (signB := signB) A B) = A := by
+  ext a
+  constructor
+  · rintro ⟨j, hj, rfl⟩
+    exact hj.1
+  · intro ha
+    rcases hmatch a ha with ⟨b, hb, hab⟩
+    exact ⟨⟨(a, b), hab⟩, ⟨ha, hb⟩, rfl⟩
+
+theorem joinFacetProjRight_sameSignFacetProduct_eq
+    {signA : FA → Sgn} {signB : FB → Sgn}
+    (A : Set FA) (B : Set FB)
+    (hmatch : ∀ b ∈ B, ∃ a ∈ A, signA a = signB b) :
+    joinFacetProjRight (signA := signA) (signB := signB)
+      (sameSignFacetProduct (signA := signA) (signB := signB) A B) = B := by
+  ext b
+  constructor
+  · rintro ⟨j, hj, rfl⟩
+    exact hj.2
+  · intro hb
+    rcases hmatch b hb with ⟨a, ha, hab⟩
+    exact ⟨⟨(a, b), hab⟩, ⟨ha, hb⟩, rfl⟩
+
 theorem mem_join_models_inl_iff
     (incA : VA → FA → Prop) (incB : VB → FB → Prop)
     {signA : FA → Sgn} {signB : FB → Sgn}
@@ -339,7 +378,74 @@ theorem joinFacetClosure_eq
     | inl v =>
         exact hA v ((mem_join_models_inl_iff incA incB T v).mp hv)
     | inr v =>
-        exact hB v ((mem_join_models_inr_iff incA incB T v).mp hv)
+      exact hB v ((mem_join_models_inr_iff incA incB T v).mp hv)
+
+/-- A same-sign product of two closed facet sets is closed whenever both
+projections recover the original factor sets. -/
+def signedJoinClosedProduct
+    (incA : VA → FA → Prop) (incB : VB → FB → Prop)
+    {signA : FA → Sgn} {signB : FB → Sgn}
+    (A : IncidenceClosedSet incA) (B : IncidenceClosedSet incB)
+    (hleft : joinFacetProjLeft (signA := signA) (signB := signB)
+      (sameSignFacetProduct (signA := signA) (signB := signB)
+        (A : Set FA) (B : Set FB)) = A)
+    (hright : joinFacetProjRight (signA := signA) (signB := signB)
+      (sameSignFacetProduct (signA := signA) (signB := signB)
+        (A : Set FA) (B : Set FB)) = B) :
+    IncidenceClosedSet
+      (signedJoinIncidence (signA := signA) (signB := signB) incA incB) where
+  carrier := sameSignFacetProduct (signA := signA) (signB := signB) A B
+  isClosed := by
+    rw [joinFacetClosure_eq, hleft, hright]
+    exact congrArg₂
+      (sameSignFacetProduct (signA := signA) (signB := signB))
+      A.isClosed B.isClosed
+
+/-- The closed left factor extracted from a closed same-sign join face. -/
+def signedJoinLeftFactor
+    (incA : VA → FA → Prop) (incB : VB → FB → Prop)
+    {signA : FA → Sgn} {signB : FB → Sgn}
+    (C : IncidenceClosedSet
+      (signedJoinIncidence (signA := signA) (signB := signB) incA incB)) :
+    IncidenceClosedSet incA :=
+  incidenceClosedHull incA
+    (joinFacetProjLeft (signA := signA) (signB := signB) C)
+
+/-- The closed right factor extracted from a closed same-sign join face. -/
+def signedJoinRightFactor
+    (incA : VA → FA → Prop) (incB : VB → FB → Prop)
+    {signA : FA → Sgn} {signB : FB → Sgn}
+    (C : IncidenceClosedSet
+      (signedJoinIncidence (signA := signA) (signB := signB) incA incB)) :
+    IncidenceClosedSet incB :=
+  incidenceClosedHull incB
+    (joinFacetProjRight (signA := signA) (signB := signB) C)
+
+/-- Every closed same-sign join face is the same-sign product of its two
+closed projected factors. -/
+theorem signedJoinClosed_eq_product_factors
+    (incA : VA → FA → Prop) (incB : VB → FB → Prop)
+    {signA : FA → Sgn} {signB : FB → Sgn}
+    (C : IncidenceClosedSet
+      (signedJoinIncidence (signA := signA) (signB := signB) incA incB)) :
+    (C : Set (SignedJoinFacet signA signB)) =
+      sameSignFacetProduct
+        (signedJoinLeftFactor incA incB C : Set FA)
+        (signedJoinRightFactor incA incB C : Set FB) := by
+  calc
+    (C : Set (SignedJoinFacet signA signB)) =
+        incidenceClosure
+          (signedJoinIncidence (signA := signA) (signB := signB) incA incB) C :=
+      C.isClosed.symm
+    _ = sameSignFacetProduct
+          (incidenceClosure incA
+            (joinFacetProjLeft (signA := signA) (signB := signB) C))
+          (incidenceClosure incB
+            (joinFacetProjRight (signA := signA) (signB := signB) C)) :=
+      joinFacetClosure_eq (signA := signA) (signB := signB) incA incB C
+    _ = sameSignFacetProduct
+          (signedJoinLeftFactor incA incB C : Set FA)
+          (signedJoinRightFactor incA incB C : Set FB) := rfl
 
 end JoinClosure
 

@@ -7,6 +7,7 @@ import Formalisation.HansenCographMahler
 import Formalisation.HansenCograph.CographThreeDBound
 import Formalisation.HansenCograph.HansenFaceGeometry
 import Formalisation.HansenCograph.HansenFaceDuality
+import Formalisation.HansenCograph.HansenFaceJoin
 
 /-!
 # Formalisation library root
