@@ -14,6 +14,8 @@ open HansenCograph
 #print axioms vertexComplFacetEquiv
 #print axioms facetComplVertexEquiv
 #print axioms hansenLabelIncidence_compl_transpose
+#print axioms hansenCentralFaceEquiv
+#print axioms hansenCentralFaceEquiv_contains
 #print axioms hansenFaceDualEquiv
 #print axioms hansenFaceCount_compl
 #print axioms hansenNonemptyFaceCount_compl

@@ -73,6 +73,68 @@ abbrev RootedNeg (G : SimpleGraph V) :=
 abbrev NeutralOrEmpty (G : SimpleGraph V) :=
   {F : HansenCombinatorialFace G // F.IsNeutralOrEmpty}
 
+theorem centralFace_rootedPos_to_rootedNeg {G : SimpleGraph V}
+    {F : HansenCombinatorialFace G} (hF : F.IsRootedPos) :
+    (hansenCentralFaceEquiv G F).IsRootedNeg := by
+  constructor
+  · have h := (hansenCentralFaceEquiv_contains G F
+      (emptyHansenVertex G HansenSign.pos)).mpr hF.1
+    simpa [ContainsVertex, vertexSignFlipEquiv, HansenSign.flipEquiv,
+      HansenSign.flip, emptyHansenVertex] using h
+  · intro hcontains
+    apply hF.2
+    have h := (hansenCentralFaceEquiv_contains G F
+      (emptyHansenVertex G HansenSign.neg)).mp
+      (by simpa [ContainsVertex, vertexSignFlipEquiv, HansenSign.flipEquiv,
+        HansenSign.flip, emptyHansenVertex] using hcontains)
+    exact h
+
+theorem centralFace_rootedNeg_to_rootedPos {G : SimpleGraph V}
+    {F : HansenCombinatorialFace G} (hF : F.IsRootedNeg) :
+    (hansenCentralFaceEquiv G F).IsRootedPos := by
+  constructor
+  · have h := (hansenCentralFaceEquiv_contains G F
+      (emptyHansenVertex G HansenSign.neg)).mpr hF.1
+    simpa [ContainsVertex, vertexSignFlipEquiv, HansenSign.flipEquiv,
+      HansenSign.flip, emptyHansenVertex] using h
+  · intro hcontains
+    apply hF.2
+    have h := (hansenCentralFaceEquiv_contains G F
+      (emptyHansenVertex G HansenSign.pos)).mp
+      (by simpa [ContainsVertex, vertexSignFlipEquiv, HansenSign.flipEquiv,
+        HansenSign.flip, emptyHansenVertex] using hcontains)
+    exact h
+
+theorem hansenCentralFaceEquiv_involutive (G : SimpleGraph V)
+    (F : HansenCombinatorialFace G) :
+    hansenCentralFaceEquiv G (hansenCentralFaceEquiv G F) = F := by
+  apply IncidenceClosedSet.ext
+  change facetSignFlipEquiv G '' (facetSignFlipEquiv G '' (F : Set _)) = F
+  ext facet
+  constructor
+  · rintro ⟨_, ⟨original, horiginal, rfl⟩, rfl⟩
+    rcases original with ⟨sign, clique⟩
+    cases sign <;>
+      simpa [facetSignFlipEquiv, HansenSign.flipEquiv, HansenSign.flip] using horiginal
+  · intro hfacet
+    refine ⟨facetSignFlipEquiv G facet, ⟨facet, hfacet, rfl⟩, ?_⟩
+    rcases facet with ⟨sign, clique⟩
+    cases sign <;> rfl
+
+/-- Central symmetry bijects the two apex-rooted strata. -/
+noncomputable def rootedPosNegEquiv (G : SimpleGraph V) :
+    RootedPos G ≃ RootedNeg G where
+  toFun F := ⟨hansenCentralFaceEquiv G F.1,
+    centralFace_rootedPos_to_rootedNeg F.2⟩
+  invFun F := ⟨hansenCentralFaceEquiv G F.1,
+    centralFace_rootedNeg_to_rootedPos F.2⟩
+  left_inv F := by
+    apply Subtype.ext
+    exact hansenCentralFaceEquiv_involutive G F.1
+  right_inv F := by
+    apply Subtype.ext
+    exact hansenCentralFaceEquiv_involutive G F.1
+
 @[simp] theorem containsVertex_top (G : SimpleGraph V)
     (vertex : HansenVertexLabel G) :
     (top G).ContainsVertex vertex := by

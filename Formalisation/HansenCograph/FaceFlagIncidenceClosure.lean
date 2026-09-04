@@ -200,6 +200,23 @@ def incidenceClosedTransportSurjEquiv
     change facetEquiv '' (facetEquiv.symm '' (C : Set F')) = (C : Set F')
     simp
 
+theorem incidenceClosedTransportSurjEquiv_models
+    {V' F' : Type*} (inc : V → F → Prop) (inc' : V' → F' → Prop)
+    (vertexMap : V → V') (facetEquiv : F ≃ F')
+    (hvertex : Function.Surjective vertexMap)
+    (hinc : ∀ v f, inc' (vertexMap v) (facetEquiv f) ↔ inc v f)
+    (C : IncidenceClosedSet inc) (vertex : V) :
+    vertexMap vertex ∈ incidenceModels inc'
+        (incidenceClosedTransportSurjEquiv inc inc' vertexMap facetEquiv
+          hvertex hinc C) ↔
+      vertex ∈ incidenceModels inc C := by
+  constructor
+  · intro h f hf
+    exact (hinc vertex f).mp (h (facetEquiv f) ⟨f, hf, rfl⟩)
+  · intro h f' hf'
+    rcases hf' with ⟨f, hf, rfl⟩
+    exact (hinc vertex f).mpr (h f hf)
+
 /-- Transport closed incidence sets across equivalences of both label types. -/
 def incidenceClosedTransportEquiv
     {V' F' : Type*} (inc : V → F → Prop) (inc' : V' → F' → Prop)

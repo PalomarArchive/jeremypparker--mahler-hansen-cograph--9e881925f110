@@ -11,6 +11,8 @@ open HansenCograph
 
 #print axioms HansenCombinatorialFace.eq_top_iff_contains_both
 #print axioms HansenCombinatorialFace.strata_cases
+#print axioms HansenCombinatorialFace.hansenCentralFaceEquiv_involutive
+#print axioms HansenCombinatorialFace.rootedPosNegEquiv
 #print axioms hansenJoinFaceEquiv
 #print axioms HansenCombinatorialFace.joinRootedPos
 #print axioms HansenCombinatorialFace.joinRootedNeg
