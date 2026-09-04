@@ -119,6 +119,12 @@ biconditional, graph-join facet-label equivalence, graph-join vertex-label
 surjection, incidence transport, and the resulting concrete labelled Hansen
 join-closure theorem.
 
+`HansenFaceGeometry.lean` identifies `hansen G` with the convex hull of its
+finite signed stable-set labels, constructs every signed clique equality as
+an exposed face, constructs arbitrary finite intersections of those labelled
+faces, and proves that labelled-generator membership is exactly the finite
+incidence relation.
+
 `CographThreeDState.lean` now proves the previously missing two-orientation
 state algebra: complement duality, exact union, the full four-case
 co-pointed-defect inequality, admissibility under join and union, and induction

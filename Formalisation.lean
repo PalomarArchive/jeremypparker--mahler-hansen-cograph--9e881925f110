@@ -5,6 +5,7 @@ Authors: Jeremy P Parker
 -/
 import Formalisation.HansenCographMahler
 import Formalisation.HansenCograph.CographThreeDBound
+import Formalisation.HansenCograph.HansenFaceGeometry
 
 /-!
 # Formalisation library root
