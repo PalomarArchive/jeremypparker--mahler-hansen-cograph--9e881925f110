@@ -123,7 +123,11 @@ join-closure theorem.
 finite signed stable-set labels, constructs every signed clique equality as
 an exposed face, constructs arbitrary finite intersections of those labelled
 faces, and proves that labelled-generator membership is exactly the finite
-incidence relation.
+incidence relation.  It now packages finite closed incidence faces with
+distinguished top and bottom, proves their geometric carriers are respectively
+the whole polytope and empty, and proves that the carrier map is an injective
+order embedding into genuine exposed subsets.  Surjectivity onto every
+exposed face is the remaining geometric completeness direction.
 
 `CographThreeDState.lean` now proves the previously missing two-orientation
 state algebra: complement duality, exact union, the full four-case

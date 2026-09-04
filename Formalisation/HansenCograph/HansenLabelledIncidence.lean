@@ -34,6 +34,10 @@ inductive HansenSign : Type
   | pos
 deriving DecidableEq
 
+instance : Fintype HansenSign where
+  elems := {HansenSign.neg, HansenSign.pos}
+  complete sign := by cases sign <;> simp
+
 namespace HansenSign
 
 /-- Real value of a Hansen sign. -/

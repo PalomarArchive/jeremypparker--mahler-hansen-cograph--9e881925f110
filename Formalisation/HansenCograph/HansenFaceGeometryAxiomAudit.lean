@@ -14,3 +14,10 @@ open HansenCograph
 #print axioms vertexPoint_mem_hansenFacetFace_iff
 #print axioms hansenFacetIntersection_isExposed
 #print axioms vertexPoint_mem_hansenFacetIntersection_iff
+#print axioms HansenCombinatorialFace.geometricCarrier_isExposed
+#print axioms HansenCombinatorialFace.geometricCarrier_top
+#print axioms HansenCombinatorialFace.geometricCarrier_bottom
+#print axioms HansenCombinatorialFace.vertexPoint_mem_geometricCarrier_iff
+#print axioms HansenCombinatorialFace.geometricCarrier_mono
+#print axioms HansenCombinatorialFace.geometricCarrier_injective
+#print axioms HansenCombinatorialFace.geometricCarrier_le_iff

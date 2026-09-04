@@ -220,4 +220,157 @@ theorem vertexPoint_mem_hansenFacetIntersection_iff
   exact forall_congr' fun facet ↦ forall_congr' fun _ ↦
     cliqueFacetFunctional_eq_label_iff G vertex facet
 
+/-- Finite combinatorial Hansen faces, represented by their complete closed
+sets of signed clique labels. -/
+abbrev HansenCombinatorialFace (G : SimpleGraph V) :=
+  IncidenceClosedSet (hansenLabelIncidence G)
+
+/-- The empty stable-set vertex with a prescribed sign. -/
+def emptyHansenVertex (G : SimpleGraph V) (sign : HansenSign) :
+    HansenVertexLabel G :=
+  ⟨sign, ⟨∅, by simp⟩⟩
+
+/-- The empty-clique facet label with a prescribed sign. -/
+def emptyHansenFacet (G : SimpleGraph V) (sign : HansenSign) :
+    HansenFacetLabel G :=
+  ⟨sign, ⟨∅, by simp⟩⟩
+
+theorem emptyHansenVertex_not_incident_same_sign
+    (G : SimpleGraph V) (sign : HansenSign) :
+    ¬hansenLabelIncidence G (emptyHansenVertex G sign)
+      (emptyHansenFacet G sign) := by
+  simp [hansenLabelIncidence, emptyHansenVertex, emptyHansenFacet]
+
+theorem emptyHansenVertex_not_incident_facet
+    (G : SimpleGraph V) (facet : HansenFacetLabel G) :
+    ¬hansenLabelIncidence G (emptyHansenVertex G facet.1) facet := by
+  simp [hansenLabelIncidence, emptyHansenVertex]
+
+/-- No signed clique label contains every labelled Hansen vertex. -/
+theorem incidenceClosure_empty_eq_empty (G : SimpleGraph V) :
+    incidenceClosure (hansenLabelIncidence G) ∅ = ∅ := by
+  apply Set.eq_empty_iff_forall_notMem.mpr
+  intro facet hfacet
+  have hmodel : emptyHansenVertex G facet.1 ∈
+      incidenceModels (hansenLabelIncidence G) ∅ := by
+    simp [incidenceModels]
+  exact emptyHansenVertex_not_incident_facet G facet
+    (hfacet (emptyHansenVertex G facet.1) hmodel)
+
+theorem incidenceClosure_univ_eq_univ (G : SimpleGraph V) :
+    incidenceClosure (hansenLabelIncidence G) Set.univ = Set.univ := by
+  exact Set.eq_univ_of_univ_subset
+    (subset_incidenceClosure (hansenLabelIncidence G) Set.univ)
+
+/-- Number of nonempty combinatorial faces, omitting the unique closed label
+set with no common generator.  The geometric completeness theorem will
+identify this with the nonempty exposed-face count. -/
+noncomputable def hansenNonemptyFaceCount (G : SimpleGraph V) : Nat :=
+  Fintype.card (HansenCombinatorialFace G) - 1
+
+namespace HansenCombinatorialFace
+
+/-- The whole-polytope combinatorial face. -/
+def top (G : SimpleGraph V) : HansenCombinatorialFace G :=
+  ⟨∅, incidenceClosure_empty_eq_empty G⟩
+
+/-- The empty combinatorial face. -/
+def bottom (G : SimpleGraph V) : HansenCombinatorialFace G :=
+  ⟨Set.univ, incidenceClosure_univ_eq_univ G⟩
+
+/-- A finite enumeration of the containing facet labels of a closed face. -/
+noncomputable def facetFinset {G : SimpleGraph V}
+    (F : HansenCombinatorialFace G) : Finset (HansenFacetLabel G) :=
+  F.carrier.toFinite.toFinset
+
+@[simp] theorem mem_facetFinset {G : SimpleGraph V}
+    (F : HansenCombinatorialFace G) (facet : HansenFacetLabel G) :
+    facet ∈ F.facetFinset ↔ facet ∈ (F : Set (HansenFacetLabel G)) := by
+  simp only [facetFinset, Set.Finite.mem_toFinset]
+  rfl
+
+/-- The genuine exposed subset represented by a closed incidence face. -/
+noncomputable def geometricCarrier {G : SimpleGraph V}
+    (F : HansenCombinatorialFace G) : Set (ℝ × (V → ℝ)) :=
+  hansenFacetIntersection G F.facetFinset
+
+theorem geometricCarrier_isExposed {G : SimpleGraph V}
+    (F : HansenCombinatorialFace G) :
+    IsExposed ℝ (hansen G) F.geometricCarrier :=
+  hansenFacetIntersection_isExposed G F.facetFinset
+
+@[simp] theorem geometricCarrier_top (G : SimpleGraph V) :
+    (top G).geometricCarrier = hansen G := by
+  ext x
+  simp [geometricCarrier, facetFinset, top, hansenFacetIntersection]
+
+@[simp] theorem geometricCarrier_bottom (G : SimpleGraph V) :
+    (bottom G).geometricCarrier = ∅ := by
+  apply Set.eq_empty_iff_forall_notMem.mpr
+  intro x hx
+  rcases hx with ⟨hxG, hxFacet⟩
+  have hpos := hxFacet (emptyHansenFacet G HansenSign.pos)
+    (by simp [facetFinset, bottom])
+  have hneg := hxFacet (emptyHansenFacet G HansenSign.neg)
+    (by simp [facetFinset, bottom])
+  simp [emptyHansenFacet, HansenFacetLabel.value, HansenSign.real,
+    cliqueFacetFunctional, cliqueFunctional] at hpos hneg
+  linarith
+
+/-- The labelled vertices of the geometric carrier are exactly the common
+models of its closed containing-facet set. -/
+theorem vertexPoint_mem_geometricCarrier_iff {G : SimpleGraph V}
+    (F : HansenCombinatorialFace G) (vertex : HansenVertexLabel G) :
+    vertex.point ∈ F.geometricCarrier ↔
+      vertex ∈ incidenceModels (hansenLabelIncidence G) F := by
+  rw [geometricCarrier, vertexPoint_mem_hansenFacetIntersection_iff]
+  simp [incidenceModels]
+
+/-- Face order maps to inclusion of the represented exposed subsets. -/
+theorem geometricCarrier_mono {G : SimpleGraph V}
+    {F K : HansenCombinatorialFace G} (hFK : F ≤ K) :
+    F.geometricCarrier ⊆ K.geometricCarrier := by
+  intro x hx
+  rcases hx with ⟨hxG, hxFacets⟩
+  exact ⟨hxG, fun facet hfacet ↦
+    hxFacets facet (mem_facetFinset F facet |>.2 (hFK (mem_facetFinset K facet |>.1 hfacet)))⟩
+
+/-- The represented exposed subset determines its closed facet set. -/
+theorem geometricCarrier_injective {G : SimpleGraph V} :
+    Function.Injective
+      (fun F : HansenCombinatorialFace G ↦ F.geometricCarrier) := by
+  intro F K hcarrier
+  change F.geometricCarrier = K.geometricCarrier at hcarrier
+  apply IncidenceClosedSet.ext
+  have hmodels :
+      incidenceModels (hansenLabelIncidence G) F =
+        incidenceModels (hansenLabelIncidence G) K := by
+    ext vertex
+    rw [← vertexPoint_mem_geometricCarrier_iff F vertex,
+      ← vertexPoint_mem_geometricCarrier_iff K vertex, hcarrier]
+  calc
+    (F : Set (HansenFacetLabel G)) =
+        incidenceClosure (hansenLabelIncidence G) F := F.isClosed.symm
+    _ = incidenceClosure (hansenLabelIncidence G) K := by
+      simp only [incidenceClosure, hmodels]
+    _ = (K : Set (HansenFacetLabel G)) := K.isClosed
+
+/-- The reverse-inclusion closed-set order is exactly inclusion of the
+represented exposed subsets. -/
+theorem geometricCarrier_le_iff {G : SimpleGraph V}
+    (F K : HansenCombinatorialFace G) :
+    F ≤ K ↔ F.geometricCarrier ⊆ K.geometricCarrier := by
+  constructor
+  · exact geometricCarrier_mono
+  · intro hcarrier facet hfacet
+    change facet ∈ F.carrier
+    rw [← F.isClosed]
+    intro vertex hmodelF
+    have hpointF := (vertexPoint_mem_geometricCarrier_iff F vertex).mpr hmodelF
+    have hpointK := hcarrier hpointF
+    have hmodelK := (vertexPoint_mem_geometricCarrier_iff K vertex).mp hpointK
+    exact hmodelK facet hfacet
+
+end HansenCombinatorialFace
+
 end HansenCograph
