@@ -1,0 +1,67 @@
+/-
+Copyright (c) 2026 Jeremy Parker. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jeremy P Parker
+-/
+import Formalisation.HansenCograph.HansenFaceGeometry
+
+/-!
+# Complement duality for labelled Hansen faces
+
+Graph complementation exchanges stable-set vertex labels and clique facet
+labels.  This module records the exact transposition of the signed incidence
+matrix; together with formal-concept duality it is the finite face-poset
+polarity needed by both counting endpoints.
+-/
+
+open Set SimpleGraph
+
+universe u
+
+namespace HansenCograph
+
+variable {V : Type u} [Fintype V] [DecidableEq V]
+
+/-- Signed stable-set vertices of `G` are signed clique labels of `Gᶜ`. -/
+def vertexComplFacetEquiv (G : SimpleGraph V) :
+    HansenVertexLabel G ≃ HansenFacetLabel Gᶜ where
+  toFun vertex :=
+    ⟨vertex.1, ⟨vertex.2.1, (isClique_compl G).2 vertex.2.2⟩⟩
+  invFun facet :=
+    ⟨facet.1, ⟨facet.2.1, (isClique_compl G).1 facet.2.2⟩⟩
+  left_inv vertex := by
+    rcases vertex with ⟨sign, ⟨s, hs⟩⟩
+    rfl
+  right_inv facet := by
+    rcases facet with ⟨sign, ⟨c, hc⟩⟩
+    rfl
+
+/-- Signed clique labels of `G` are signed stable-set vertices of `Gᶜ`. -/
+def facetComplVertexEquiv (G : SimpleGraph V) :
+    HansenFacetLabel G ≃ HansenVertexLabel Gᶜ where
+  toFun facet :=
+    ⟨facet.1, ⟨facet.2.1, (isIndepSet_compl G).2 facet.2.2⟩⟩
+  invFun vertex :=
+    ⟨vertex.1, ⟨vertex.2.1, (isIndepSet_compl G).1 vertex.2.2⟩⟩
+  left_inv facet := by
+    rcases facet with ⟨sign, ⟨c, hc⟩⟩
+    rfl
+  right_inv vertex := by
+    rcases vertex with ⟨sign, ⟨s, hs⟩⟩
+    rfl
+
+/-- Complementation transposes the signed Hansen incidence matrix. -/
+theorem hansenLabelIncidence_compl_transpose (G : SimpleGraph V)
+    (vertex : HansenVertexLabel G) (facet : HansenFacetLabel G) :
+    hansenLabelIncidence Gᶜ (facetComplVertexEquiv G facet)
+        (vertexComplFacetEquiv G vertex) ↔
+      hansenLabelIncidence G vertex facet := by
+  rcases vertex with ⟨vertexSign, ⟨stable, hstable⟩⟩
+  rcases facet with ⟨facetSign, ⟨clique, hclique⟩⟩
+  simp only [hansenLabelIncidence, facetComplVertexEquiv,
+    vertexComplFacetEquiv]
+  change (vertexSign = facetSign ↔ (stable ∩ clique).Nonempty) ↔
+    (facetSign = vertexSign ↔ (clique ∩ stable).Nonempty)
+  rw [eq_comm (a := vertexSign) (b := facetSign), Finset.inter_comm]
+
+end HansenCograph

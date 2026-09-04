@@ -19,6 +19,8 @@ open HansenCograph
 #print axioms incidenceModels_incidenceClosure_eq
 #print axioms incidenceClosure_idem
 #print axioms incidenceClosure_preimage_equiv
+#print axioms incidenceClosedDualEquiv
+#print axioms incidenceClosedDual_le_iff
 #print axioms joinFacetClosure_eq
 #print axioms cliqueFacetFunctional_eq_iff
 #print axioms cliqueFacetFunctional_eq_label_iff

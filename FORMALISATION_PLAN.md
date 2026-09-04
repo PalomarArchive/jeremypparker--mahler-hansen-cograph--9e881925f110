@@ -129,6 +129,12 @@ the whole polytope and empty, and proves that the carrier map is an injective
 order embedding into genuine exposed subsets.  Surjectivity onto every
 exposed face is the remaining geometric completeness direction.
 
+`FaceFlagIncidenceClosure.lean` now also proves generic formal-concept duality
+for any finite incidence matrix, including reversal of the face order.
+`HansenFaceDuality.lean` constructs the graph-complement equivalences between
+stable-set vertices and clique facets and proves that complementation exactly
+transposes the signed Hansen incidence matrix.
+
 `CographThreeDState.lean` now proves the previously missing two-orientation
 state algebra: complement duality, exact union, the full four-case
 co-pointed-defect inequality, admissibility under join and union, and induction

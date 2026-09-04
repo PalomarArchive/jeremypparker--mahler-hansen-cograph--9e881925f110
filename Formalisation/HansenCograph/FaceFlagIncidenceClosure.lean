@@ -118,12 +118,64 @@ theorem IncidenceClosedSet.ext {inc : V → F → Prop}
     {A B : IncidenceClosedSet inc} (h : (A : Set F) = B) : A = B :=
   SetLike.coe_injective h
 
+/-- Transpose an incidence relation. -/
+def dualIncidence (inc : V → F → Prop) : F → V → Prop :=
+  fun facet vertex ↦ inc vertex facet
+
+/-- Common models of any facet family form a closed set for the transposed
+incidence relation. -/
+def incidenceClosedDual (inc : V → F → Prop)
+    (C : IncidenceClosedSet inc) :
+    IncidenceClosedSet (dualIncidence inc) where
+  carrier := incidenceModels inc C
+  isClosed := by
+    ext vertex
+    constructor
+    · intro hvertex facet hfacet
+      exact hvertex facet (fun model hmodel ↦ hmodel facet hfacet)
+    · intro hvertex facet hfacet
+      exact hfacet vertex hvertex
+
+@[simp] theorem incidenceClosedDual_carrier (inc : V → F → Prop)
+    (C : IncidenceClosedSet inc) :
+    (incidenceClosedDual inc C : Set V) = incidenceModels inc C := rfl
+
+/-- Finite formal-concept duality: closed facet sets for an incidence matrix
+are equivalent to closed vertex sets for its transpose. -/
+def incidenceClosedDualEquiv (inc : V → F → Prop) :
+    IncidenceClosedSet inc ≃ IncidenceClosedSet (dualIncidence inc) where
+  toFun := incidenceClosedDual inc
+  invFun := incidenceClosedDual (dualIncidence inc)
+  left_inv C := by
+    apply IncidenceClosedSet.ext
+    change incidenceClosure inc C = C.carrier
+    exact C.isClosed
+  right_inv C := by
+    apply IncidenceClosedSet.ext
+    change incidenceClosure (dualIncidence inc) C = C.carrier
+    exact C.isClosed
+
 /-- Face order is reverse inclusion of containing-facet sets. -/
 instance (inc : V → F → Prop) : PartialOrder (IncidenceClosedSet inc) where
   le A B := (B : Set F) ⊆ A
   le_refl _ := Set.Subset.rfl
   le_trans _ _ _ hAB hBC := hBC.trans hAB
   le_antisymm A B hAB hBA := IncidenceClosedSet.ext (Set.Subset.antisymm hBA hAB)
+
+/-- Concept duality reverses the face order. -/
+theorem incidenceClosedDual_le_iff (inc : V → F → Prop)
+    (C D : IncidenceClosedSet inc) :
+    incidenceClosedDual inc C ≤ incidenceClosedDual inc D ↔ D ≤ C := by
+  change incidenceModels inc D ⊆ incidenceModels inc C ↔
+    (C : Set F) ⊆ D
+  constructor
+  · intro h facet hfacet
+    change facet ∈ D.carrier
+    rw [← D.isClosed]
+    intro vertex hmodelD
+    exact h hmodelD facet hfacet
+  · intro h vertex hmodelD facet hfacetC
+    exact hmodelD facet (h hfacetC)
 
 /-- Close an arbitrary set of facets to obtain a closed-set face label. -/
 def incidenceClosedHull (inc : V → F → Prop) (T : Set F) :

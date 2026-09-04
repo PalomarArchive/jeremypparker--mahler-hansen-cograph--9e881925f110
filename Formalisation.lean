@@ -6,6 +6,7 @@ Authors: Jeremy P Parker
 import Formalisation.HansenCographMahler
 import Formalisation.HansenCograph.CographThreeDBound
 import Formalisation.HansenCograph.HansenFaceGeometry
+import Formalisation.HansenCograph.HansenFaceDuality
 
 /-!
 # Formalisation library root
