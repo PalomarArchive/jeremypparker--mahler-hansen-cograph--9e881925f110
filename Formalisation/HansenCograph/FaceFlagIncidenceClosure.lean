@@ -155,6 +155,49 @@ def incidenceClosedDualEquiv (inc : V → F → Prop) :
     change incidenceClosure (dualIncidence inc) C = C.carrier
     exact C.isClosed
 
+/-- Transport closed incidence sets across equivalences of both label types. -/
+def incidenceClosedTransportEquiv
+    {V' F' : Type*} (inc : V → F → Prop) (inc' : V' → F' → Prop)
+    (vertexEquiv : V ≃ V') (facetEquiv : F ≃ F')
+    (hinc : ∀ v f, inc' (vertexEquiv v) (facetEquiv f) ↔ inc v f) :
+    IncidenceClosedSet inc ≃ IncidenceClosedSet inc' where
+  toFun C :=
+    { carrier := facetEquiv '' C
+      isClosed := by
+        apply Set.Subset.antisymm
+        · intro f' hf'
+          obtain ⟨f, rfl⟩ := facetEquiv.surjective f'
+          have hf : f ∈ C.carrier := by
+            rw [← C.isClosed]
+            exact (Set.ext_iff.mp
+              (incidenceClosure_preimage_equiv inc inc' vertexEquiv facetEquiv
+                vertexEquiv.surjective hinc C) f).mp hf'
+          exact ⟨f, hf, rfl⟩
+        · exact subset_incidenceClosure inc' (facetEquiv '' C) }
+  invFun C :=
+    { carrier := facetEquiv.symm '' C
+      isClosed := by
+        apply Set.Subset.antisymm
+        · intro f hf
+          have hpre : facetEquiv f ∈ C.carrier := by
+            rw [← C.isClosed]
+            have himage : facetEquiv '' (facetEquiv.symm '' (C : Set F')) =
+                (C : Set F') := by simp
+            have hclosedImage := (Set.ext_iff.mp
+              (incidenceClosure_preimage_equiv inc inc' vertexEquiv facetEquiv
+                vertexEquiv.surjective hinc (facetEquiv.symm '' (C : Set F'))) f).mpr hf
+            rwa [himage] at hclosedImage
+          exact ⟨facetEquiv f, hpre, by simp⟩
+        · exact subset_incidenceClosure inc (facetEquiv.symm '' C) }
+  left_inv C := by
+    apply IncidenceClosedSet.ext
+    change facetEquiv.symm '' (facetEquiv '' (C : Set F)) = (C : Set F)
+    simp
+  right_inv C := by
+    apply IncidenceClosedSet.ext
+    change facetEquiv '' (facetEquiv.symm '' (C : Set F')) = (C : Set F')
+    simp
+
 /-- Face order is reverse inclusion of containing-facet sets. -/
 instance (inc : V → F → Prop) : PartialOrder (IncidenceClosedSet inc) where
   le A B := (B : Set F) ⊆ A

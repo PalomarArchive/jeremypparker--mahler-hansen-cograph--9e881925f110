@@ -64,4 +64,28 @@ theorem hansenLabelIncidence_compl_transpose (G : SimpleGraph V)
     (facetSign = vertexSign ↔ (clique ∩ stable).Nonempty)
   rw [eq_comm (a := vertexSign) (b := facetSign), Finset.inter_comm]
 
+/-- Hansen complementation gives the formal-concept polarity between the two
+finite face lattices. -/
+noncomputable def hansenFaceDualEquiv (G : SimpleGraph V) :
+    HansenCombinatorialFace G ≃ HansenCombinatorialFace Gᶜ :=
+  (incidenceClosedDualEquiv (hansenLabelIncidence G)).trans
+    (incidenceClosedTransportEquiv
+      (dualIncidence (hansenLabelIncidence G))
+      (hansenLabelIncidence Gᶜ)
+      (facetComplVertexEquiv G)
+      (vertexComplFacetEquiv G)
+      (fun facet vertex ↦ hansenLabelIncidence_compl_transpose G vertex facet))
+
+/-- Complementation preserves the number of combinatorial Hansen faces. -/
+theorem hansenFaceCount_compl (G : SimpleGraph V) :
+    Fintype.card (HansenCombinatorialFace Gᶜ) =
+      Fintype.card (HansenCombinatorialFace G) := by
+  symm
+  exact Fintype.card_congr (hansenFaceDualEquiv G)
+
+/-- Complementation preserves the nonempty combinatorial Hansen face count. -/
+theorem hansenNonemptyFaceCount_compl (G : SimpleGraph V) :
+    hansenNonemptyFaceCount Gᶜ = hansenNonemptyFaceCount G := by
+  simp only [hansenNonemptyFaceCount, hansenFaceCount_compl]
+
 end HansenCograph
