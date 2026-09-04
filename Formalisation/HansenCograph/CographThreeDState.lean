@@ -333,6 +333,155 @@ theorem union_admissible {A B : PointedFaceState}
     (A.union B).Admissible := by
   exact dual_admissible (join_admissible (dual_admissible hA) (dual_admissible hB))
 
+/-- The stronger positivity package supplied by nonempty Hansen face lattices.
+The three corner counts are at least two, not merely positive. -/
+def StronglyAdmissible (X : PointedFaceState) : Prop :=
+  X.Admissible ∧ 2 ≤ X.a ∧ 2 ≤ X.p ∧ 2 ≤ X.q
+
+theorem StronglyAdmissible.admissible {X : PointedFaceState}
+    (hX : X.StronglyAdmissible) : X.Admissible := hX.1
+
+theorem dual_stronglyAdmissible {X : PointedFaceState}
+    (hX : X.StronglyAdmissible) : X.dual.StronglyAdmissible := by
+  rcases hX with ⟨hAdm, ha, hp, hq⟩
+  exact ⟨dual_admissible hAdm, ha, hq, hp⟩
+
+theorem join_stronglyAdmissible {A B : PointedFaceState}
+    (hA : A.StronglyAdmissible) (hB : B.StronglyAdmissible) :
+    (A.join B).StronglyAdmissible := by
+  rcases hA with ⟨hAdmA, haA, hpA, hqA⟩
+  rcases hB with ⟨hAdmB, haB, hpB, hqB⟩
+  refine ⟨join_admissible hAdmA hAdmB, ?_, ?_, ?_⟩
+  · dsimp [join]
+    nlinarith [Int.mul_nonneg (by omega : 0 ≤ A.a) (by omega : 0 ≤ B.a)]
+  · rw [join_p_eq_product_add_corrections hAdmA.1 hAdmB.1]
+    have hpp : 4 ≤ A.p * B.p := by nlinarith
+    have hcA : 0 ≤ (A.a - 1) * (B.p - 1) :=
+      Int.mul_nonneg (by omega) (by omega)
+    have hcB : 0 ≤ (B.a - 1) * (A.p - 1) :=
+      Int.mul_nonneg (by omega) (by omega)
+    omega
+  · dsimp [join]
+    nlinarith [Int.mul_nonneg (by omega : 0 ≤ A.q) (by omega : 0 ≤ B.q)]
+
+theorem union_stronglyAdmissible {A B : PointedFaceState}
+    (hA : A.StronglyAdmissible) (hB : B.StronglyAdmissible) :
+    (A.union B).StronglyAdmissible := by
+  exact dual_stronglyAdmissible
+    (join_stronglyAdmissible (dual_stronglyAdmissible hA)
+      (dual_stronglyAdmissible hB))
+
+/-- The complementary defect of a join of two nonempty realized states is
+strictly positive.  This is the strict four-order-case estimate used in the
+equality classification. -/
+theorem join_coPointedDefect_pos {A B : PointedFaceState}
+    (hA : A.StronglyAdmissible) (hB : B.StronglyAdmissible) :
+    0 < (A.join B).coPointedDefect := by
+  rcases hA with ⟨⟨hwfA, haA, hpA, hqA, hxA, hyA⟩, haA2, hpA2, hqA2⟩
+  rcases hB with ⟨⟨hwfB, haB, hpB, hqB, hxB, hyB⟩, haB2, hpB2, hqB2⟩
+  have hrA : 0 ≤ A.r := by nlinarith [hwfA.1]
+  have hrB : 0 ≤ B.r := by nlinarith [hwfB.1]
+  have hpAr : A.p ≤ A.r := by nlinarith [hwfA.1]
+  have hpBr : B.p ≤ B.r := by nlinarith [hwfB.1]
+  have hrelA := coPointedDefect_eq_pointedDefect_add hwfA
+  have hrelB := coPointedDefect_eq_pointedDefect_add hwfB
+  have hformula :
+      (A.join B).coPointedDefect =
+        A.r * B.pointedDefect + B.r * A.pointedDefect +
+          A.pointedDefect * B.pointedDefect +
+        3 * (A.p * B.p + (A.a - 1) * (B.p - 1) +
+          (B.a - 1) * (A.p - 1) - A.q * B.q) := by
+    rw [coPointedDefect_eq_pointedDefect_add (join_wellFormed hwfA hwfB),
+      join_pointedDefect, join_p_eq_product_add_corrections hwfA hwfB]
+    rfl
+  have hrootA : 0 ≤ A.r * B.pointedDefect := Int.mul_nonneg hrA hxB
+  have hrootB : 0 ≤ B.r * A.pointedDefect := Int.mul_nonneg hrB hxA
+  have hxx : 0 ≤ A.pointedDefect * B.pointedDefect := Int.mul_nonneg hxA hxB
+  have hcorrA : 1 ≤ (A.a - 1) * (B.p - 1) := by nlinarith
+  have hcorrB : 1 ≤ (B.a - 1) * (A.p - 1) := by nlinarith
+  by_cases hAqp : A.q ≤ A.p
+  · by_cases hBqp : B.q ≤ B.p
+    · have hprodA : 0 ≤ (A.p - A.q) * B.p :=
+        Int.mul_nonneg (sub_nonneg.mpr hAqp) (by omega)
+      have hprodB : 0 ≤ A.q * (B.p - B.q) :=
+        Int.mul_nonneg (by omega) (sub_nonneg.mpr hBqp)
+      rw [hformula]
+      nlinarith
+    · have hdeltaB : 0 ≤ B.q - B.p := by omega
+      have hxBdelta : 3 * (B.q - B.p) ≤ B.pointedDefect := by nlinarith
+      have hrAq : A.q ≤ A.r := hAqp.trans hpAr
+      have hmul : A.r * (3 * (B.q - B.p)) ≤ A.r * B.pointedDefect :=
+        mul_le_mul_of_nonneg_left hxBdelta hrA
+      have hgoodA : 0 ≤ (A.p - A.q) * B.p :=
+        Int.mul_nonneg (sub_nonneg.mpr hAqp) (by omega)
+      have hgoodB : 0 ≤ (A.r - A.q) * (B.q - B.p) :=
+        Int.mul_nonneg (sub_nonneg.mpr hrAq) hdeltaB
+      rw [hformula]
+      nlinarith
+  · by_cases hBqp : B.q ≤ B.p
+    · have hdeltaA : 0 ≤ A.q - A.p := by omega
+      have hxAdelta : 3 * (A.q - A.p) ≤ A.pointedDefect := by nlinarith
+      have hrBq : B.q ≤ B.r := hBqp.trans hpBr
+      have hmul : B.r * (3 * (A.q - A.p)) ≤ B.r * A.pointedDefect :=
+        mul_le_mul_of_nonneg_left hxAdelta hrB
+      have hgoodA : 0 ≤ A.p * (B.p - B.q) :=
+        Int.mul_nonneg (by omega) (sub_nonneg.mpr hBqp)
+      have hgoodB : 0 ≤ (A.q - A.p) * (B.r - B.q) :=
+        Int.mul_nonneg hdeltaA (sub_nonneg.mpr hrBq)
+      rw [hformula]
+      nlinarith
+    · have hdeltaA : 0 ≤ A.q - A.p := by omega
+      have hdeltaB : 0 ≤ B.q - B.p := by omega
+      have hxAdelta : 3 * (A.q - A.p) ≤ A.pointedDefect := by nlinarith
+      have hxBdelta : 3 * (B.q - B.p) ≤ B.pointedDefect := by nlinarith
+      have hmulA : A.r * (3 * (B.q - B.p)) ≤ A.r * B.pointedDefect :=
+        mul_le_mul_of_nonneg_left hxBdelta hrA
+      have hmulB : B.r * (3 * (A.q - A.p)) ≤ B.r * A.pointedDefect :=
+        mul_le_mul_of_nonneg_left hxAdelta hrB
+      have hmulXX₁ :
+          (3 * (A.q - A.p)) * (3 * (B.q - B.p)) ≤
+            A.pointedDefect * (3 * (B.q - B.p)) :=
+        mul_le_mul_of_nonneg_right hxAdelta (by positivity)
+      have hmulXX₂ :
+          A.pointedDefect * (3 * (B.q - B.p)) ≤
+            A.pointedDefect * B.pointedDefect :=
+        mul_le_mul_of_nonneg_left hxBdelta hxA
+      have hgapA : 0 ≤ (A.r - A.p) * (B.q - B.p) :=
+        Int.mul_nonneg (sub_nonneg.mpr hpAr) hdeltaB
+      have hgapB : 0 ≤ (B.r - B.p) * (A.q - A.p) :=
+        Int.mul_nonneg (sub_nonneg.mpr hpBr) hdeltaA
+      have hdeltaProd : 0 ≤ (A.q - A.p) * (B.q - B.p) :=
+        Int.mul_nonneg hdeltaA hdeltaB
+      rw [hformula]
+      nlinarith
+
+/-- The pointed defect of a union of two nonempty realized states is strictly
+positive, by duality. -/
+theorem union_pointedDefect_pos {A B : PointedFaceState}
+    (hA : A.StronglyAdmissible) (hB : B.StronglyAdmissible) :
+    0 < (A.union B).pointedDefect := by
+  change 0 < (A.dual.join B.dual).coPointedDefect
+  exact join_coPointedDefect_pos
+    (dual_stronglyAdmissible hA) (dual_stronglyAdmissible hB)
+
+theorem join_pointedDefect_eq_zero_iff {A B : PointedFaceState}
+    (hA : A.StronglyAdmissible) (hB : B.StronglyAdmissible) :
+    (A.join B).pointedDefect = 0 ↔
+      A.pointedDefect = 0 ∧ B.pointedDefect = 0 := by
+  have hrA : 0 < A.r := by nlinarith [hA.1.1.1, hA.2.1, hA.2.2.1]
+  have hrB : 0 < B.r := by nlinarith [hB.1.1.1, hB.2.1, hB.2.2.1]
+  exact join_pointedDefect_eq_zero_iff_of_pos hrA hrB
+    hA.1.2.2.2.2.1 hB.1.2.2.2.2.1
+
+theorem union_coPointedDefect_eq_zero_iff {A B : PointedFaceState}
+    (hA : A.StronglyAdmissible) (hB : B.StronglyAdmissible) :
+    (A.union B).coPointedDefect = 0 ↔
+      A.coPointedDefect = 0 ∧ B.coPointedDefect = 0 := by
+  change (A.dual.join B.dual).pointedDefect = 0 ↔
+    A.coPointedDefect = 0 ∧ B.coPointedDefect = 0
+  simpa using join_pointedDefect_eq_zero_iff
+    (dual_stronglyAdmissible hA) (dual_stronglyAdmissible hB)
+
 /-!
 ## Abstract binary expression induction
 
