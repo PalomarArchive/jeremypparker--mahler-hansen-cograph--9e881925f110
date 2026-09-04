@@ -138,9 +138,10 @@ transposes the signed Hansen incidence matrix.
 `HansenFaceStrata.lean` intrinsically splits the finite face lattice into its
 top, two apex-rooted, and neutral-or-empty strata.  `HansenFaceJoin.lean`
 constructs closed join faces from every compatible rooted or neutral factor
-pair and proves that both factor projections are recovered exactly.
-Surjectivity of this restricted-product classification is the next `3^d`
-bridge lemma.
+pair, proves that both factor projections are recovered exactly, and proves
+that the resulting four-way code is equivalent to the complete finite join
+face lattice.  The exact cardinal recurrences for the six pointed-state
+coordinates are the next `3^d` bridge lemma.
 
 `CographThreeDState.lean` now proves the previously missing two-orientation
 state algebra: complement duality, exact union, the full four-case

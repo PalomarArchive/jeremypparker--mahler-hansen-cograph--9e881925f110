@@ -41,7 +41,220 @@ noncomputable def hansenJoinFaceEquiv (A : SimpleGraph V) (B : SimpleGraph W) :
     (joinVertexLabelMap_surjective A B)
     (fun vertex facet ↦ hansenLabelIncidence_join_map A B vertex facet)
 
+@[simp] theorem hansenJoinFaceEquiv_apply_carrier
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (C : IncidenceClosedSet
+      (signedJoinIncidence
+        (signA := fun f : HansenFacetLabel A ↦ f.1)
+        (signB := fun f : HansenFacetLabel B ↦ f.1)
+        (hansenLabelIncidence A) (hansenLabelIncidence B))) :
+    ((hansenJoinFaceEquiv A B C : HansenCombinatorialFace (A ⊗g B)) :
+      Set (HansenFacetLabel (A ⊗g B))) =
+      joinFacetLabelEquiv A B '' (C : Set _) := rfl
+
+@[simp] theorem hansenJoinFaceEquiv_symm_carrier
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (F : HansenCombinatorialFace (A ⊗g B)) :
+    (((hansenJoinFaceEquiv A B).symm F : IncidenceClosedSet
+      (signedJoinIncidence
+        (signA := fun f : HansenFacetLabel A ↦ f.1)
+        (signB := fun f : HansenFacetLabel B ↦ f.1)
+        (hansenLabelIncidence A) (hansenLabelIncidence B))) : Set _) =
+      (joinFacetLabelEquiv A B).symm '' (F : Set _) := rfl
+
 namespace HansenCombinatorialFace
+
+abbrev AbstractJoinFace (A : SimpleGraph V) (B : SimpleGraph W) :=
+  IncidenceClosedSet
+    (signedJoinIncidence
+      (signA := fun f : HansenFacetLabel A ↦ f.1)
+      (signB := fun f : HansenFacetLabel B ↦ f.1)
+      (hansenLabelIncidence A) (hansenLabelIncidence B))
+
+/-- Closed left factor extracted from an abstract join face. -/
+def joinLeftFactor (A : SimpleGraph V) (B : SimpleGraph W)
+    (C : AbstractJoinFace A B) : HansenCombinatorialFace A :=
+  signedJoinLeftFactor (hansenLabelIncidence A) (hansenLabelIncidence B) C
+
+/-- Closed right factor extracted from an abstract join face. -/
+def joinRightFactor (A : SimpleGraph V) (B : SimpleGraph W)
+    (C : AbstractJoinFace A B) : HansenCombinatorialFace B :=
+  signedJoinRightFactor (hansenLabelIncidence A) (hansenLabelIncidence B) C
+
+theorem joinLeftFactor_contains_iff
+    (A : SimpleGraph V) (B : SimpleGraph W) (C : AbstractJoinFace A B)
+    (vertex : HansenVertexLabel A) :
+    (joinLeftFactor A B C).ContainsVertex vertex ↔
+      Sum.inl vertex ∈ incidenceModels
+        (signedJoinIncidence
+          (signA := fun f : HansenFacetLabel A ↦ f.1)
+          (signB := fun f : HansenFacetLabel B ↦ f.1)
+          (hansenLabelIncidence A) (hansenLabelIncidence B)) C := by
+  rw [mem_join_models_inl_iff
+    (signA := fun f : HansenFacetLabel A ↦ f.1)
+    (signB := fun f : HansenFacetLabel B ↦ f.1)]
+  exact Set.ext_iff.mp
+    (incidenceModels_incidenceClosure_eq (hansenLabelIncidence A)
+      (joinFacetProjLeft
+        (signA := fun f : HansenFacetLabel A ↦ f.1)
+        (signB := fun f : HansenFacetLabel B ↦ f.1) C)) vertex
+
+theorem joinRightFactor_contains_iff
+    (A : SimpleGraph V) (B : SimpleGraph W) (C : AbstractJoinFace A B)
+    (vertex : HansenVertexLabel B) :
+    (joinRightFactor A B C).ContainsVertex vertex ↔
+      Sum.inr vertex ∈ incidenceModels
+        (signedJoinIncidence
+          (signA := fun f : HansenFacetLabel A ↦ f.1)
+          (signB := fun f : HansenFacetLabel B ↦ f.1)
+          (hansenLabelIncidence A) (hansenLabelIncidence B)) C := by
+  rw [mem_join_models_inr_iff
+    (signA := fun f : HansenFacetLabel A ↦ f.1)
+    (signB := fun f : HansenFacetLabel B ↦ f.1)]
+  exact Set.ext_iff.mp
+    (incidenceModels_incidenceClosure_eq (hansenLabelIncidence B)
+      (joinFacetProjRight
+        (signA := fun f : HansenFacetLabel A ↦ f.1)
+        (signB := fun f : HansenFacetLabel B ↦ f.1) C)) vertex
+
+/-- A nonempty abstract join face supported on negative facets has positive-
+rooted projected factors. -/
+theorem joinFactors_rootedPos_of_sign_neg
+    (A : SimpleGraph V) (B : SimpleGraph W) (C : AbstractJoinFace A B)
+    (hne : (C : Set (SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1))).Nonempty)
+    (hsign : ∀ facet : SignedJoinFacet
+        (fun f : HansenFacetLabel A ↦ f.1)
+        (fun f : HansenFacetLabel B ↦ f.1),
+      facet ∈ (C : Set _) → facet.1.1.1 = HansenSign.neg) :
+    (joinLeftFactor A B C).IsRootedPos ∧
+      (joinRightFactor A B C).IsRootedPos := by
+  rcases hne with ⟨witness, hwitness⟩
+  constructor
+  · constructor
+    · rw [joinLeftFactor_contains_iff]
+      intro facet hfacet
+      change hansenLabelIncidence A (emptyHansenVertex A HansenSign.pos) facet.1.1
+      rw [emptyHansenVertex_incident_iff_ne]
+      have hs := hsign facet hfacet
+      simpa [hs]
+    · intro hcontains
+      rw [joinLeftFactor_contains_iff] at hcontains
+      have hinc := hcontains witness hwitness
+      change hansenLabelIncidence A (emptyHansenVertex A HansenSign.neg) witness.1.1 at hinc
+      rw [emptyHansenVertex_incident_iff_ne] at hinc
+      exact hinc (hsign witness hwitness)
+  · constructor
+    · rw [joinRightFactor_contains_iff]
+      intro facet hfacet
+      change hansenLabelIncidence B (emptyHansenVertex B HansenSign.pos) facet.1.2
+      rw [emptyHansenVertex_incident_iff_ne]
+      have hs : facet.1.2.1 = HansenSign.neg := by
+        exact facet.2.symm.trans (hsign facet hfacet)
+      simpa [hs]
+    · intro hcontains
+      rw [joinRightFactor_contains_iff] at hcontains
+      have hinc := hcontains witness hwitness
+      change hansenLabelIncidence B (emptyHansenVertex B HansenSign.neg) witness.1.2 at hinc
+      rw [emptyHansenVertex_incident_iff_ne] at hinc
+      have hs : witness.1.2.1 = HansenSign.neg := by
+        exact witness.2.symm.trans (hsign witness hwitness)
+      exact hinc hs
+
+/-- A nonempty abstract join face supported on positive facets has negative-
+rooted projected factors. -/
+theorem joinFactors_rootedNeg_of_sign_pos
+    (A : SimpleGraph V) (B : SimpleGraph W) (C : AbstractJoinFace A B)
+    (hne : (C : Set (SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1))).Nonempty)
+    (hsign : ∀ facet : SignedJoinFacet
+        (fun f : HansenFacetLabel A ↦ f.1)
+        (fun f : HansenFacetLabel B ↦ f.1),
+      facet ∈ (C : Set _) → facet.1.1.1 = HansenSign.pos) :
+    (joinLeftFactor A B C).IsRootedNeg ∧
+      (joinRightFactor A B C).IsRootedNeg := by
+  rcases hne with ⟨witness, hwitness⟩
+  constructor
+  · constructor
+    · rw [joinLeftFactor_contains_iff]
+      intro facet hfacet
+      change hansenLabelIncidence A (emptyHansenVertex A HansenSign.neg) facet.1.1
+      rw [emptyHansenVertex_incident_iff_ne]
+      have hs := hsign facet hfacet
+      simpa [hs]
+    · intro hcontains
+      rw [joinLeftFactor_contains_iff] at hcontains
+      have hinc := hcontains witness hwitness
+      change hansenLabelIncidence A (emptyHansenVertex A HansenSign.pos) witness.1.1 at hinc
+      rw [emptyHansenVertex_incident_iff_ne] at hinc
+      exact hinc (hsign witness hwitness)
+  · constructor
+    · rw [joinRightFactor_contains_iff]
+      intro facet hfacet
+      change hansenLabelIncidence B (emptyHansenVertex B HansenSign.neg) facet.1.2
+      rw [emptyHansenVertex_incident_iff_ne]
+      have hs : facet.1.2.1 = HansenSign.pos := by
+        exact facet.2.symm.trans (hsign facet hfacet)
+      simpa [hs]
+    · intro hcontains
+      rw [joinRightFactor_contains_iff] at hcontains
+      have hinc := hcontains witness hwitness
+      change hansenLabelIncidence B (emptyHansenVertex B HansenSign.pos) witness.1.2 at hinc
+      rw [emptyHansenVertex_incident_iff_ne] at hinc
+      have hs : witness.1.2.1 = HansenSign.pos := by
+        exact witness.2.symm.trans (hsign witness hwitness)
+      exact hinc hs
+
+/-- If both signs occur in an abstract join face, both projected factors are
+neutral-or-empty. -/
+theorem joinFactors_neutral_of_both_signs
+    (A : SimpleGraph V) (B : SimpleGraph W) (C : AbstractJoinFace A B)
+    (negFacet posFacet : SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1))
+    (hnegMem : negFacet ∈ (C : Set _))
+    (hneg : negFacet.1.1.1 = HansenSign.neg)
+    (hposMem : posFacet ∈ (C : Set _))
+    (hpos : posFacet.1.1.1 = HansenSign.pos) :
+    (joinLeftFactor A B C).IsNeutralOrEmpty ∧
+      (joinRightFactor A B C).IsNeutralOrEmpty := by
+  constructor
+  · constructor
+    · intro hcontains
+      rw [joinLeftFactor_contains_iff] at hcontains
+      have hinc := hcontains posFacet hposMem
+      change hansenLabelIncidence A (emptyHansenVertex A HansenSign.pos)
+        posFacet.1.1 at hinc
+      rw [emptyHansenVertex_incident_iff_ne] at hinc
+      exact hinc hpos
+    · intro hcontains
+      rw [joinLeftFactor_contains_iff] at hcontains
+      have hinc := hcontains negFacet hnegMem
+      change hansenLabelIncidence A (emptyHansenVertex A HansenSign.neg)
+        negFacet.1.1 at hinc
+      rw [emptyHansenVertex_incident_iff_ne] at hinc
+      exact hinc hneg
+  · constructor
+    · intro hcontains
+      rw [joinRightFactor_contains_iff] at hcontains
+      have hinc := hcontains posFacet hposMem
+      change hansenLabelIncidence B (emptyHansenVertex B HansenSign.pos)
+        posFacet.1.2 at hinc
+      rw [emptyHansenVertex_incident_iff_ne] at hinc
+      have hs : posFacet.1.2.1 = HansenSign.pos :=
+        posFacet.2.symm.trans hpos
+      exact hinc hs
+    · intro hcontains
+      rw [joinRightFactor_contains_iff] at hcontains
+      have hinc := hcontains negFacet hnegMem
+      change hansenLabelIncidence B (emptyHansenVertex B HansenSign.neg)
+        negFacet.1.2 at hinc
+      rw [emptyHansenVertex_incident_iff_ne] at hinc
+      have hs : negFacet.1.2.1 = HansenSign.neg :=
+        negFacet.2.symm.trans hneg
+      exact hinc hs
 
 private theorem rootedPos_left_projection
     (A : SimpleGraph V) (B : SimpleGraph W)
@@ -171,6 +384,454 @@ noncomputable def joinNeutral
       (hansenLabelIncidence A) (hansenLabelIncidence B) F.1 K.1
       (neutral_left_projection A B F K)
       (neutral_right_projection A B F K))
+
+/-- The four restricted-product codes for join faces. -/
+abbrev JoinFaceCode (A : SimpleGraph V) (B : SimpleGraph W) :=
+  PUnit ⊕ ((RootedPos A × RootedPos B) ⊕
+    ((RootedNeg A × RootedNeg B) ⊕
+      (NeutralOrEmpty A × NeutralOrEmpty B)))
+
+/-- Interpret a restricted-product code as a concrete join face. -/
+noncomputable def joinFaceCodeToFace
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    JoinFaceCode A B → HansenCombinatorialFace (A ⊗g B)
+  | .inl _ => top (A ⊗g B)
+  | .inr (.inl pair) => joinRootedPos A B pair.1 pair.2
+  | .inr (.inr (.inl pair)) => joinRootedNeg A B pair.1 pair.2
+  | .inr (.inr (.inr pair)) => joinNeutral A B pair.1 pair.2
+
+private theorem joinRootedPos_eq_of_factors
+    (A : SimpleGraph V) (B : SimpleGraph W) (C : AbstractJoinFace A B)
+    (hleft : (joinLeftFactor A B C).IsRootedPos)
+    (hright : (joinRightFactor A B C).IsRootedPos) :
+    joinRootedPos A B ⟨joinLeftFactor A B C, hleft⟩
+        ⟨joinRightFactor A B C, hright⟩ = hansenJoinFaceEquiv A B C := by
+  change (hansenJoinFaceEquiv A B) _ = (hansenJoinFaceEquiv A B) C
+  apply congrArg (hansenJoinFaceEquiv A B)
+  apply IncidenceClosedSet.ext
+  exact (signedJoinClosed_eq_product_factors
+    (hansenLabelIncidence A) (hansenLabelIncidence B) C).symm
+
+private theorem joinRootedNeg_eq_of_factors
+    (A : SimpleGraph V) (B : SimpleGraph W) (C : AbstractJoinFace A B)
+    (hleft : (joinLeftFactor A B C).IsRootedNeg)
+    (hright : (joinRightFactor A B C).IsRootedNeg) :
+    joinRootedNeg A B ⟨joinLeftFactor A B C, hleft⟩
+        ⟨joinRightFactor A B C, hright⟩ = hansenJoinFaceEquiv A B C := by
+  change (hansenJoinFaceEquiv A B) _ = (hansenJoinFaceEquiv A B) C
+  apply congrArg (hansenJoinFaceEquiv A B)
+  apply IncidenceClosedSet.ext
+  exact (signedJoinClosed_eq_product_factors
+    (hansenLabelIncidence A) (hansenLabelIncidence B) C).symm
+
+private theorem joinNeutral_eq_of_factors
+    (A : SimpleGraph V) (B : SimpleGraph W) (C : AbstractJoinFace A B)
+    (hleft : (joinLeftFactor A B C).IsNeutralOrEmpty)
+    (hright : (joinRightFactor A B C).IsNeutralOrEmpty) :
+    joinNeutral A B ⟨joinLeftFactor A B C, hleft⟩
+        ⟨joinRightFactor A B C, hright⟩ = hansenJoinFaceEquiv A B C := by
+  change (hansenJoinFaceEquiv A B) _ = (hansenJoinFaceEquiv A B) C
+  apply congrArg (hansenJoinFaceEquiv A B)
+  apply IncidenceClosedSet.ext
+  exact (signedJoinClosed_eq_product_factors
+    (hansenLabelIncidence A) (hansenLabelIncidence B) C).symm
+
+/-- Every Hansen join face is represented by one of the four restricted-
+product codes. -/
+theorem joinFaceCodeToFace_surjective
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    Function.Surjective (joinFaceCodeToFace A B) := by
+  classical
+  intro F
+  let C : AbstractJoinFace A B := (hansenJoinFaceEquiv A B).symm F
+  have hFC : hansenJoinFaceEquiv A B C = F := by
+    exact (hansenJoinFaceEquiv A B).apply_symm_apply F
+  by_cases hempty : (C : Set (SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1))) = ∅
+  · have htop : F = top (A ⊗g B) := by
+      rw [← hFC]
+      rw [← (hansenJoinFaceEquiv A B).apply_symm_apply (top (A ⊗g B))]
+      apply congrArg (hansenJoinFaceEquiv A B)
+      apply IncidenceClosedSet.ext
+      change C.carrier = (joinFacetLabelEquiv A B).symm ''
+        (top (A ⊗g B) : Set (HansenFacetLabel (A ⊗g B)))
+      have hempty' : C.carrier = ∅ := hempty
+      rw [hempty']
+      have htopcarrier :
+          (top (A ⊗g B) : Set (HansenFacetLabel (A ⊗g B))) = ∅ := rfl
+      rw [htopcarrier, Set.image_empty]
+    exact ⟨Sum.inl PUnit.unit, by simp [joinFaceCodeToFace, htop]⟩
+  · have hne : (C : Set (SignedJoinFacet
+        (fun f : HansenFacetLabel A ↦ f.1)
+        (fun f : HansenFacetLabel B ↦ f.1))).Nonempty :=
+      Set.nonempty_iff_ne_empty.mpr hempty
+    by_cases hneg : ∀ facet : SignedJoinFacet
+        (fun f : HansenFacetLabel A ↦ f.1)
+        (fun f : HansenFacetLabel B ↦ f.1),
+        facet ∈ (C : Set _) → facet.1.1.1 = HansenSign.neg
+    · have hroot := joinFactors_rootedPos_of_sign_neg A B C hne hneg
+      refine ⟨Sum.inr (Sum.inl
+        (⟨joinLeftFactor A B C, hroot.1⟩,
+          ⟨joinRightFactor A B C, hroot.2⟩)), ?_⟩
+      change joinRootedPos A B
+        ⟨joinLeftFactor A B C, hroot.1⟩
+        ⟨joinRightFactor A B C, hroot.2⟩ = F
+      rw [joinRootedPos_eq_of_factors A B C hroot.1 hroot.2, hFC]
+    · by_cases hpos : ∀ facet : SignedJoinFacet
+          (fun f : HansenFacetLabel A ↦ f.1)
+          (fun f : HansenFacetLabel B ↦ f.1),
+          facet ∈ (C : Set _) → facet.1.1.1 = HansenSign.pos
+      · have hroot := joinFactors_rootedNeg_of_sign_pos A B C hne hpos
+        refine ⟨Sum.inr (Sum.inr (Sum.inl
+          (⟨joinLeftFactor A B C, hroot.1⟩,
+            ⟨joinRightFactor A B C, hroot.2⟩))), ?_⟩
+        change joinRootedNeg A B
+          ⟨joinLeftFactor A B C, hroot.1⟩
+          ⟨joinRightFactor A B C, hroot.2⟩ = F
+        rw [joinRootedNeg_eq_of_factors A B C hroot.1 hroot.2, hFC]
+      · have hexPos : ∃ facet : SignedJoinFacet
+            (fun f : HansenFacetLabel A ↦ f.1)
+            (fun f : HansenFacetLabel B ↦ f.1),
+            facet ∈ (C : Set _) ∧ facet.1.1.1 = HansenSign.pos := by
+          push Not at hneg
+          rcases hneg with ⟨facet, hfacet, hsign⟩
+          refine ⟨facet, hfacet, ?_⟩
+          cases hs : facet.1.1.1 with
+          | neg => exact False.elim (hsign hs)
+          | pos => rfl
+        have hexNeg : ∃ facet : SignedJoinFacet
+            (fun f : HansenFacetLabel A ↦ f.1)
+            (fun f : HansenFacetLabel B ↦ f.1),
+            facet ∈ (C : Set _) ∧ facet.1.1.1 = HansenSign.neg := by
+          push Not at hpos
+          rcases hpos with ⟨facet, hfacet, hsign⟩
+          refine ⟨facet, hfacet, ?_⟩
+          cases hs : facet.1.1.1 with
+          | neg => rfl
+          | pos => exact False.elim (hsign hs)
+        rcases hexNeg with ⟨negFacet, hnegMem, hnegSign⟩
+        rcases hexPos with ⟨posFacet, hposMem, hposSign⟩
+        have hneutral := joinFactors_neutral_of_both_signs A B C
+          negFacet posFacet hnegMem hnegSign hposMem hposSign
+        refine ⟨Sum.inr (Sum.inr (Sum.inr
+          (⟨joinLeftFactor A B C, hneutral.1⟩,
+            ⟨joinRightFactor A B C, hneutral.2⟩))), ?_⟩
+        change joinNeutral A B
+          ⟨joinLeftFactor A B C, hneutral.1⟩
+          ⟨joinRightFactor A B C, hneutral.2⟩ = F
+        rw [joinNeutral_eq_of_factors A B C hneutral.1 hneutral.2, hFC]
+
+theorem joinRootedPos_pair_injective
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    Function.Injective (fun pair : RootedPos A × RootedPos B ↦
+      joinRootedPos A B pair.1 pair.2) := by
+  intro pair₁ pair₂ h
+  have habstract :
+      signedJoinClosedProduct (hansenLabelIncidence A) (hansenLabelIncidence B)
+          pair₁.1.1 pair₁.2.1
+          (rootedPos_left_projection A B pair₁.1 pair₁.2)
+          (rootedPos_right_projection A B pair₁.1 pair₁.2) =
+        signedJoinClosedProduct (hansenLabelIncidence A) (hansenLabelIncidence B)
+          pair₂.1.1 pair₂.2.1
+          (rootedPos_left_projection A B pair₂.1 pair₂.2)
+          (rootedPos_right_projection A B pair₂.1 pair₂.2) := by
+    apply (hansenJoinFaceEquiv A B).injective
+    exact h
+  have hcarrier := congrArg IncidenceClosedSet.carrier habstract
+  dsimp only [signedJoinClosedProduct] at hcarrier
+  apply Prod.ext
+  · apply Subtype.ext
+    apply IncidenceClosedSet.ext
+    rw [← rootedPos_left_projection A B pair₁.1 pair₁.2,
+      ← rootedPos_left_projection A B pair₂.1 pair₂.2, hcarrier]
+  · apply Subtype.ext
+    apply IncidenceClosedSet.ext
+    rw [← rootedPos_right_projection A B pair₁.1 pair₁.2,
+      ← rootedPos_right_projection A B pair₂.1 pair₂.2, hcarrier]
+
+theorem joinRootedNeg_pair_injective
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    Function.Injective (fun pair : RootedNeg A × RootedNeg B ↦
+      joinRootedNeg A B pair.1 pair.2) := by
+  intro pair₁ pair₂ h
+  have habstract :
+      signedJoinClosedProduct (hansenLabelIncidence A) (hansenLabelIncidence B)
+          pair₁.1.1 pair₁.2.1
+          (rootedNeg_left_projection A B pair₁.1 pair₁.2)
+          (rootedNeg_right_projection A B pair₁.1 pair₁.2) =
+        signedJoinClosedProduct (hansenLabelIncidence A) (hansenLabelIncidence B)
+          pair₂.1.1 pair₂.2.1
+          (rootedNeg_left_projection A B pair₂.1 pair₂.2)
+          (rootedNeg_right_projection A B pair₂.1 pair₂.2) := by
+    apply (hansenJoinFaceEquiv A B).injective
+    exact h
+  have hcarrier := congrArg IncidenceClosedSet.carrier habstract
+  dsimp only [signedJoinClosedProduct] at hcarrier
+  apply Prod.ext
+  · apply Subtype.ext
+    apply IncidenceClosedSet.ext
+    rw [← rootedNeg_left_projection A B pair₁.1 pair₁.2,
+      ← rootedNeg_left_projection A B pair₂.1 pair₂.2, hcarrier]
+  · apply Subtype.ext
+    apply IncidenceClosedSet.ext
+    rw [← rootedNeg_right_projection A B pair₁.1 pair₁.2,
+      ← rootedNeg_right_projection A B pair₂.1 pair₂.2, hcarrier]
+
+theorem joinNeutral_pair_injective
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    Function.Injective (fun pair : NeutralOrEmpty A × NeutralOrEmpty B ↦
+      joinNeutral A B pair.1 pair.2) := by
+  intro pair₁ pair₂ h
+  have habstract :
+      signedJoinClosedProduct (hansenLabelIncidence A) (hansenLabelIncidence B)
+          pair₁.1.1 pair₁.2.1
+          (neutral_left_projection A B pair₁.1 pair₁.2)
+          (neutral_right_projection A B pair₁.1 pair₁.2) =
+        signedJoinClosedProduct (hansenLabelIncidence A) (hansenLabelIncidence B)
+          pair₂.1.1 pair₂.2.1
+          (neutral_left_projection A B pair₂.1 pair₂.2)
+          (neutral_right_projection A B pair₂.1 pair₂.2) := by
+    apply (hansenJoinFaceEquiv A B).injective
+    exact h
+  have hcarrier := congrArg IncidenceClosedSet.carrier habstract
+  dsimp only [signedJoinClosedProduct] at hcarrier
+  apply Prod.ext
+  · apply Subtype.ext
+    apply IncidenceClosedSet.ext
+    rw [← neutral_left_projection A B pair₁.1 pair₁.2,
+      ← neutral_left_projection A B pair₂.1 pair₂.2, hcarrier]
+  · apply Subtype.ext
+    apply IncidenceClosedSet.ext
+    rw [← neutral_right_projection A B pair₁.1 pair₁.2,
+      ← neutral_right_projection A B pair₂.1 pair₂.2, hcarrier]
+
+private theorem joinRootedPos_ne_top
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (pair : RootedPos A × RootedPos B) :
+    joinRootedPos A B pair.1 pair.2 ≠ top (A ⊗g B) := by
+  intro h
+  rcases pair.1.2.carrier_nonempty with ⟨left, hleft⟩
+  rcases pair.2.2.carrier_nonempty with ⟨right, hright⟩
+  have hsign : left.1 = right.1 := by
+    rw [pair.1.2.facet_sign hleft, pair.2.2.facet_sign hright]
+  let facet : SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1) := ⟨(left, right), hsign⟩
+  have hmem : facet ∈
+      (signedJoinClosedProduct (hansenLabelIncidence A) (hansenLabelIncidence B)
+        pair.1.1 pair.2.1
+        (rootedPos_left_projection A B pair.1 pair.2)
+        (rootedPos_right_projection A B pair.1 pair.2) : Set _) :=
+    ⟨hleft, hright⟩
+  have habstract := congrArg (hansenJoinFaceEquiv A B).symm h
+  dsimp [joinRootedPos] at habstract
+  rw [Equiv.symm_apply_apply] at habstract
+  have hcarrier := congrArg IncidenceClosedSet.carrier habstract
+  dsimp [signedJoinClosedProduct] at hcarrier
+  have htopcarrier :
+      ((hansenJoinFaceEquiv A B).symm (top (A ⊗g B)) : AbstractJoinFace A B).carrier =
+        (∅ : Set (SignedJoinFacet
+          (fun f : HansenFacetLabel A ↦ f.1)
+          (fun f : HansenFacetLabel B ↦ f.1))) := by
+    change (joinFacetLabelEquiv A B).symm ''
+      (top (A ⊗g B) : Set (HansenFacetLabel (A ⊗g B))) = ∅
+    have ht : (top (A ⊗g B) : Set (HansenFacetLabel (A ⊗g B))) = ∅ := rfl
+    rw [ht, Set.image_empty]
+  have : facet ∈ (∅ : Set _) := by
+    rw [← htopcarrier, ← hcarrier]
+    exact hmem
+  exact this.elim
+
+private theorem joinRootedNeg_ne_top
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (pair : RootedNeg A × RootedNeg B) :
+    joinRootedNeg A B pair.1 pair.2 ≠ top (A ⊗g B) := by
+  intro h
+  rcases pair.1.2.carrier_nonempty with ⟨left, hleft⟩
+  rcases pair.2.2.carrier_nonempty with ⟨right, hright⟩
+  have hsign : left.1 = right.1 := by
+    rw [pair.1.2.facet_sign hleft, pair.2.2.facet_sign hright]
+  let facet : SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1) := ⟨(left, right), hsign⟩
+  have hmem : facet ∈
+      (signedJoinClosedProduct (hansenLabelIncidence A) (hansenLabelIncidence B)
+        pair.1.1 pair.2.1
+        (rootedNeg_left_projection A B pair.1 pair.2)
+        (rootedNeg_right_projection A B pair.1 pair.2) : Set _) :=
+    ⟨hleft, hright⟩
+  have habstract := congrArg (hansenJoinFaceEquiv A B).symm h
+  dsimp [joinRootedNeg] at habstract
+  rw [Equiv.symm_apply_apply] at habstract
+  have hcarrier := congrArg IncidenceClosedSet.carrier habstract
+  dsimp [signedJoinClosedProduct] at hcarrier
+  have htopcarrier :
+      ((hansenJoinFaceEquiv A B).symm (top (A ⊗g B)) : AbstractJoinFace A B).carrier =
+        (∅ : Set (SignedJoinFacet
+          (fun f : HansenFacetLabel A ↦ f.1)
+          (fun f : HansenFacetLabel B ↦ f.1))) := by
+    change (joinFacetLabelEquiv A B).symm ''
+      (top (A ⊗g B) : Set (HansenFacetLabel (A ⊗g B))) = ∅
+    have ht : (top (A ⊗g B) : Set (HansenFacetLabel (A ⊗g B))) = ∅ := rfl
+    rw [ht, Set.image_empty]
+  have : facet ∈ (∅ : Set _) := by
+    rw [← htopcarrier, ← hcarrier]
+    exact hmem
+  exact this.elim
+
+private theorem joinNeutral_ne_top
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (pair : NeutralOrEmpty A × NeutralOrEmpty B) :
+    joinNeutral A B pair.1 pair.2 ≠ top (A ⊗g B) := by
+  intro h
+  rcases pair.1.2.exists_neg_facet with ⟨left, hleft, hsleft⟩
+  rcases pair.2.2.exists_neg_facet with ⟨right, hright, hsright⟩
+  let facet : SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1) := ⟨(left, right), hsleft.trans hsright.symm⟩
+  have hmem : facet ∈
+      (signedJoinClosedProduct (hansenLabelIncidence A) (hansenLabelIncidence B)
+        pair.1.1 pair.2.1
+        (neutral_left_projection A B pair.1 pair.2)
+        (neutral_right_projection A B pair.1 pair.2) : Set _) :=
+    ⟨hleft, hright⟩
+  have habstract := congrArg (hansenJoinFaceEquiv A B).symm h
+  dsimp [joinNeutral] at habstract
+  rw [Equiv.symm_apply_apply] at habstract
+  have hcarrier := congrArg IncidenceClosedSet.carrier habstract
+  dsimp [signedJoinClosedProduct] at hcarrier
+  have htopcarrier :
+      ((hansenJoinFaceEquiv A B).symm (top (A ⊗g B)) : AbstractJoinFace A B).carrier =
+        (∅ : Set (SignedJoinFacet
+          (fun f : HansenFacetLabel A ↦ f.1)
+          (fun f : HansenFacetLabel B ↦ f.1))) := by
+    change (joinFacetLabelEquiv A B).symm ''
+      (top (A ⊗g B) : Set (HansenFacetLabel (A ⊗g B))) = ∅
+    have ht : (top (A ⊗g B) : Set (HansenFacetLabel (A ⊗g B))) = ∅ := rfl
+    rw [ht, Set.image_empty]
+  have : facet ∈ (∅ : Set _) := by
+    rw [← htopcarrier, ← hcarrier]
+    exact hmem
+  exact this.elim
+
+private theorem joinRootedPos_ne_joinRootedNeg
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (posPair : RootedPos A × RootedPos B)
+    (negPair : RootedNeg A × RootedNeg B) :
+    joinRootedPos A B posPair.1 posPair.2 ≠
+      joinRootedNeg A B negPair.1 negPair.2 := by
+  intro h
+  have habstract := (hansenJoinFaceEquiv A B).injective h
+  have hcarrier := congrArg IncidenceClosedSet.carrier habstract
+  dsimp [signedJoinClosedProduct] at hcarrier
+  rcases posPair.1.2.carrier_nonempty with ⟨left, hleft⟩
+  rcases posPair.2.2.carrier_nonempty with ⟨right, hright⟩
+  have hsign : left.1 = right.1 := by
+    rw [posPair.1.2.facet_sign hleft, posPair.2.2.facet_sign hright]
+  let facet : SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1) := ⟨(left, right), hsign⟩
+  have hmemPos : facet ∈ sameSignFacetProduct
+      (posPair.1.1 : Set _) (posPair.2.1 : Set _) := ⟨hleft, hright⟩
+  have hmemNeg : facet ∈ sameSignFacetProduct
+      (negPair.1.1 : Set _) (negPair.2.1 : Set _) := hcarrier ▸ hmemPos
+  have hnegSign := negPair.1.2.facet_sign hmemNeg.1
+  have hposSign := posPair.1.2.facet_sign hleft
+  rw [hposSign] at hnegSign
+  exact HansenSign.noConfusion hnegSign
+
+private theorem joinRootedPos_ne_joinNeutral
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (rootPair : RootedPos A × RootedPos B)
+    (neutralPair : NeutralOrEmpty A × NeutralOrEmpty B) :
+    joinRootedPos A B rootPair.1 rootPair.2 ≠
+      joinNeutral A B neutralPair.1 neutralPair.2 := by
+  intro h
+  have habstract := (hansenJoinFaceEquiv A B).injective h
+  have hcarrier := congrArg IncidenceClosedSet.carrier habstract
+  dsimp [signedJoinClosedProduct] at hcarrier
+  rcases neutralPair.1.2.exists_pos_facet with ⟨left, hleft, hsleft⟩
+  rcases neutralPair.2.2.exists_pos_facet with ⟨right, hright, hsright⟩
+  let facet : SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1) := ⟨(left, right), hsleft.trans hsright.symm⟩
+  have hmemNeutral : facet ∈ sameSignFacetProduct
+      (neutralPair.1.1 : Set _) (neutralPair.2.1 : Set _) := ⟨hleft, hright⟩
+  have hmemRoot : facet ∈ sameSignFacetProduct
+      (rootPair.1.1 : Set _) (rootPair.2.1 : Set _) := hcarrier.symm ▸ hmemNeutral
+  have hrootSign := rootPair.1.2.facet_sign hmemRoot.1
+  rw [hsleft] at hrootSign
+  exact HansenSign.noConfusion hrootSign
+
+private theorem joinRootedNeg_ne_joinNeutral
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (rootPair : RootedNeg A × RootedNeg B)
+    (neutralPair : NeutralOrEmpty A × NeutralOrEmpty B) :
+    joinRootedNeg A B rootPair.1 rootPair.2 ≠
+      joinNeutral A B neutralPair.1 neutralPair.2 := by
+  intro h
+  have habstract := (hansenJoinFaceEquiv A B).injective h
+  have hcarrier := congrArg IncidenceClosedSet.carrier habstract
+  dsimp [signedJoinClosedProduct] at hcarrier
+  rcases neutralPair.1.2.exists_neg_facet with ⟨left, hleft, hsleft⟩
+  rcases neutralPair.2.2.exists_neg_facet with ⟨right, hright, hsright⟩
+  let facet : SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1) := ⟨(left, right), hsleft.trans hsright.symm⟩
+  have hmemNeutral : facet ∈ sameSignFacetProduct
+      (neutralPair.1.1 : Set _) (neutralPair.2.1 : Set _) := ⟨hleft, hright⟩
+  have hmemRoot : facet ∈ sameSignFacetProduct
+      (rootPair.1.1 : Set _) (rootPair.2.1 : Set _) := hcarrier.symm ▸ hmemNeutral
+  have hrootSign := rootPair.1.2.facet_sign hmemRoot.1
+  rw [hsleft] at hrootSign
+  exact HansenSign.noConfusion hrootSign
+
+theorem joinFaceCodeToFace_injective
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    Function.Injective (joinFaceCodeToFace A B) := by
+  intro x y h
+  rcases x with x | x
+  · rcases y with y | y
+    · rfl
+    · rcases y with y | y
+      · exact False.elim (joinRootedPos_ne_top A B y h.symm)
+      · rcases y with y | y
+        · exact False.elim (joinRootedNeg_ne_top A B y h.symm)
+        · exact False.elim (joinNeutral_ne_top A B y h.symm)
+  · rcases x with x | x
+    · rcases y with y | y
+      · exact False.elim (joinRootedPos_ne_top A B x h)
+      · rcases y with y | y
+        · exact congrArg Sum.inr (congrArg Sum.inl
+            (joinRootedPos_pair_injective A B h))
+        · rcases y with y | y
+          · exact False.elim (joinRootedPos_ne_joinRootedNeg A B x y h)
+          · exact False.elim (joinRootedPos_ne_joinNeutral A B x y h)
+    · rcases x with x | x
+      · rcases y with y | y
+        · exact False.elim (joinRootedNeg_ne_top A B x h)
+        · rcases y with y | y
+          · exact False.elim (joinRootedPos_ne_joinRootedNeg A B y x h.symm)
+          · rcases y with y | y
+            · exact congrArg Sum.inr (congrArg Sum.inr (congrArg Sum.inl
+                (joinRootedNeg_pair_injective A B h)))
+            · exact False.elim (joinRootedNeg_ne_joinNeutral A B x y h)
+      · rcases y with y | y
+        · exact False.elim (joinNeutral_ne_top A B x h)
+        · rcases y with y | y
+          · exact False.elim (joinRootedPos_ne_joinNeutral A B y x h.symm)
+          · rcases y with y | y
+            · exact False.elim (joinRootedNeg_ne_joinNeutral A B y x h.symm)
+            · exact congrArg Sum.inr (congrArg Sum.inr (congrArg Sum.inr
+                (joinNeutral_pair_injective A B h)))
+
+/-- Exact restricted-product classification of all finite Hansen join faces. -/
+noncomputable def joinFaceCodeEquiv
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    JoinFaceCode A B ≃ HansenCombinatorialFace (A ⊗g B) :=
+  Equiv.ofBijective (joinFaceCodeToFace A B)
+    ⟨joinFaceCodeToFace_injective A B, joinFaceCodeToFace_surjective A B⟩
 
 end HansenCombinatorialFace
 

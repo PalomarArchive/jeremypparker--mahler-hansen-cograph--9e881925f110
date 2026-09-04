@@ -55,6 +55,12 @@ def IsInPositiveDistinguishedFacet {G : SimpleGraph V}
     (F : HansenCombinatorialFace G) : Prop :=
   positiveDistinguishedFacet G ∈ (F : Set (HansenFacetLabel G))
 
+@[simp] theorem emptyHansenVertex_incident_iff_ne
+    (G : SimpleGraph V) (sign : HansenSign) (facet : HansenFacetLabel G) :
+    hansenLabelIncidence G (emptyHansenVertex G sign) facet ↔
+      facet.1 ≠ sign := by
+  simp [hansenLabelIncidence, emptyHansenVertex]
+
 /-- The finite positive-rooted face stratum. -/
 abbrev RootedPos (G : SimpleGraph V) :=
   {F : HansenCombinatorialFace G // F.IsRootedPos}

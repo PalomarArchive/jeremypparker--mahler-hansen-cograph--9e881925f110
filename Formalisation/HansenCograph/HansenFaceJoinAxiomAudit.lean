@@ -15,3 +15,6 @@ open HansenCograph
 #print axioms HansenCombinatorialFace.joinRootedPos
 #print axioms HansenCombinatorialFace.joinRootedNeg
 #print axioms HansenCombinatorialFace.joinNeutral
+#print axioms HansenCombinatorialFace.joinFaceCodeToFace_surjective
+#print axioms HansenCombinatorialFace.joinFaceCodeToFace_injective
+#print axioms HansenCombinatorialFace.joinFaceCodeEquiv
