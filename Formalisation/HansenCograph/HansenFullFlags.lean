@@ -46,6 +46,69 @@ def flagOrderDualEquiv (P : Type u) [PartialOrder P] :
   left_inv s := Flag.ext rfl
   right_inv s := Flag.ext rfl
 
+/-- A decidable finite presentation of a maximal chain.  Maximality is
+expressed by saying that no single new element can be inserted while
+preserving the chain property. -/
+def IsFinsetFlag (P : Type u) [PartialOrder P] [Fintype P] [DecidableEq P]
+    (s : Finset P) : Prop :=
+  IsChain (fun x y : P ↦ x ≤ y) (s : Set P) ∧
+    ∀ x, x ∉ s →
+      ¬IsChain (fun a b : P ↦ a ≤ b) ((insert x s : Finset P) : Set P)
+
+abbrev FinsetFlag (P : Type u) [PartialOrder P] [Fintype P] [DecidableEq P] :=
+  {s : Finset P // IsFinsetFlag P s}
+
+instance instDecidablePredIsFinsetFlag (P : Type u) [PartialOrder P]
+    [Fintype P] [DecidableEq P] [DecidableLE P] :
+    DecidablePred (IsFinsetFlag P) := by
+  intro s
+  unfold IsFinsetFlag IsChain
+  infer_instance
+
+instance instFintypeFinsetFlag (P : Type u) [PartialOrder P]
+    [Fintype P] [DecidableEq P] [DecidableLE P] :
+    Fintype (FinsetFlag P) := by
+  unfold FinsetFlag
+  infer_instance
+
+/-- Finset maximal chains are equivalent to Mathlib's set-based flags. -/
+noncomputable def finsetFlagEquiv (P : Type u) [PartialOrder P]
+    [Fintype P] [DecidableEq P] : FinsetFlag P ≃ Flag P where
+  toFun s :=
+    ⟨s.1, s.2.1, by
+      intro t ht hst
+      apply Set.Subset.antisymm hst
+      intro x hxt
+      by_contra hx
+      have hxfin : x ∉ s.1 := by simpa using hx
+      apply s.2.2 x hxfin
+      have hins : ((insert x s.1 : Finset P) : Set P) ⊆ t := by
+        simpa only [Finset.coe_insert] using Set.insert_subset hxt hst
+      intro a ha b hb hab
+      exact ht (hins ha) (hins hb) hab⟩
+  invFun s := by
+    let carrier : Finset P := (Set.toFinite s.carrier).toFinset
+    refine ⟨carrier, ?_, ?_⟩
+    · simpa only [carrier, Set.Finite.coe_toFinset] using s.Chain'
+    · intro x hx hchain
+      have hsubset : s.carrier ⊆ ((insert x carrier : Finset P) : Set P) := by
+        intro y hy
+        simp only [Finset.mem_coe, Finset.mem_insert]
+        exact Or.inr (by simpa only [carrier, Set.Finite.mem_toFinset] using hy)
+      have heq := s.max_chain' hchain hsubset
+      apply hx
+      simpa only [carrier, Set.Finite.mem_toFinset] using
+        (show x ∈ s.carrier by rw [heq]; simp)
+  left_inv s := by
+    apply Subtype.ext
+    ext x
+    simp
+  right_inv s := by
+    apply Flag.ext
+    ext x
+    change x ∈ (Set.toFinite s.carrier).toFinset ↔ x ∈ s.carrier
+    exact (Set.toFinite s.carrier).mem_toFinset
+
 end FlagBasics
 
 section HansenFlags
