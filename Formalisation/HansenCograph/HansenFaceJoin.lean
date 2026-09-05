@@ -1383,6 +1383,89 @@ theorem joinPortal_covBy_iff
   · rintro ⟨hEF, hLK⟩
     exact joinPortal_covBy_of_factors A B E L F K hEF hLK
 
+/-- A Hansen portal is a cover from the neutral-or-empty stratum to the
+positive-rooted stratum. -/
+abbrev HansenPortal (G : SimpleGraph V) :=
+  {pair : NeutralOrEmpty G × RootedPos G // pair.1.1 ⋖ pair.2.1}
+
+/-- Pair two factor portals to obtain the corresponding portal in a Hansen
+graph join. -/
+noncomputable def joinPortalMap
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    HansenPortal A × HansenPortal B → HansenPortal (A ⊗g B) :=
+  fun pair ↦
+    ⟨(joinNeutralMap A B (pair.1.1.1, pair.2.1.1),
+       joinRootedPosMap A B (pair.1.1.2, pair.2.1.2)),
+      joinPortal_covBy_of_factors A B
+        pair.1.1.1 pair.2.1.1 pair.1.1.2 pair.2.1.2 pair.1.2 pair.2.2⟩
+
+theorem joinPortalMap_bijective
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    Function.Bijective (joinPortalMap A B) := by
+  constructor
+  · intro p q h
+    have hvalues := congrArg Subtype.val h
+    have hneutral :
+        joinNeutralMap A B (p.1.1.1, p.2.1.1) =
+          joinNeutralMap A B (q.1.1.1, q.2.1.1) :=
+      congrArg Prod.fst hvalues
+    have hpositive :
+        joinRootedPosMap A B (p.1.1.2, p.2.1.2) =
+          joinRootedPosMap A B (q.1.1.2, q.2.1.2) :=
+      congrArg Prod.snd hvalues
+    have hneutralFactors := (joinNeutralMap_bijective A B).1 hneutral
+    have hpositiveFactors := (joinRootedPosMap_bijective A B).1 hpositive
+    apply Prod.ext
+    · apply Subtype.ext
+      apply Prod.ext
+      · exact congrArg
+          (fun pair : NeutralOrEmpty A × NeutralOrEmpty B ↦ pair.1)
+          hneutralFactors
+      · exact congrArg
+          (fun pair : RootedPos A × RootedPos B ↦ pair.1)
+          hpositiveFactors
+    · apply Subtype.ext
+      apply Prod.ext
+      · exact congrArg
+          (fun pair : NeutralOrEmpty A × NeutralOrEmpty B ↦ pair.2)
+          hneutralFactors
+      · exact congrArg
+          (fun pair : RootedPos A × RootedPos B ↦ pair.2)
+          hpositiveFactors
+  · intro X
+    let neutralFactors := (joinNeutralEquiv A B).symm X.1.1
+    let positiveFactors := (joinRootedPosEquiv A B).symm X.1.2
+    have hneutral : joinNeutralMap A B neutralFactors = X.1.1 :=
+      (joinNeutralEquiv A B).apply_symm_apply X.1.1
+    have hpositive : joinRootedPosMap A B positiveFactors = X.1.2 :=
+      (joinRootedPosEquiv A B).apply_symm_apply X.1.2
+    have hcover :
+        joinNeutral A B neutralFactors.1 neutralFactors.2 ⋖
+          joinRootedPos A B positiveFactors.1 positiveFactors.2 := by
+      rw [show joinNeutral A B neutralFactors.1 neutralFactors.2 = X.1.1.1 from
+            congrArg Subtype.val hneutral,
+          show joinRootedPos A B positiveFactors.1 positiveFactors.2 = X.1.2.1 from
+            congrArg Subtype.val hpositive]
+      exact X.2
+    have hfactors := (joinPortal_covBy_iff A B
+      neutralFactors.1 neutralFactors.2 positiveFactors.1 positiveFactors.2).mp hcover
+    let leftPortal : HansenPortal A :=
+      ⟨(neutralFactors.1, positiveFactors.1), hfactors.1⟩
+    let rightPortal : HansenPortal B :=
+      ⟨(neutralFactors.2, positiveFactors.2), hfactors.2⟩
+    refine ⟨(leftPortal, rightPortal), ?_⟩
+    apply Subtype.ext
+    apply Prod.ext
+    · exact hneutral
+    · exact hpositive
+
+/-- The neutral-to-positive portals of a Hansen graph join are exactly pairs
+of portals from its two factors. -/
+noncomputable def joinPortalEquiv
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    HansenPortal A × HansenPortal B ≃ HansenPortal (A ⊗g B) :=
+  Equiv.ofBijective (joinPortalMap A B) (joinPortalMap_bijective A B)
+
 end HansenCombinatorialFace
 
 end HansenCograph

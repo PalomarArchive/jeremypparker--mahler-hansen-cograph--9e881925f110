@@ -33,3 +33,4 @@ open HansenCograph
 #print axioms HansenCombinatorialFace.joinPortal_covBy_factors
 #print axioms HansenCombinatorialFace.joinPortal_covBy_of_factors
 #print axioms HansenCombinatorialFace.joinPortal_covBy_iff
+#print axioms HansenCombinatorialFace.joinPortalEquiv
