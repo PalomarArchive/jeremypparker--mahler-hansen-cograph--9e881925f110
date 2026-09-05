@@ -516,6 +516,54 @@ noncomputable def joinNeutral
       (neutral_left_projection A B F K)
       (neutral_right_projection A B F K))
 
+theorem joinRootedPos_isRootedPos
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (F : RootedPos A) (K : RootedPos B) :
+    (joinRootedPos A B F K).IsRootedPos := by
+  apply hansenJoinFaceEquiv_rootedPos_of_sign_neg
+  · rcases F.2.carrier_nonempty with ⟨left, hleft⟩
+    rcases K.2.carrier_nonempty with ⟨right, hright⟩
+    have hsign : left.1 = right.1 := by
+      rw [F.2.facet_sign hleft, K.2.facet_sign hright]
+    exact ⟨⟨(left, right), hsign⟩, hleft, hright⟩
+  · intro facet hfacet
+    exact F.2.facet_sign hfacet.1
+
+theorem joinRootedNeg_isRootedNeg
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (F : RootedNeg A) (K : RootedNeg B) :
+    (joinRootedNeg A B F K).IsRootedNeg := by
+  apply hansenJoinFaceEquiv_rootedNeg_of_sign_pos
+  · rcases F.2.carrier_nonempty with ⟨left, hleft⟩
+    rcases K.2.carrier_nonempty with ⟨right, hright⟩
+    have hsign : left.1 = right.1 := by
+      rw [F.2.facet_sign hleft, K.2.facet_sign hright]
+    exact ⟨⟨(left, right), hsign⟩, hleft, hright⟩
+  · intro facet hfacet
+    exact F.2.facet_sign hfacet.1
+
+theorem joinNeutral_isNeutralOrEmpty
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (F : NeutralOrEmpty A) (K : NeutralOrEmpty B) :
+    (joinNeutral A B F K).IsNeutralOrEmpty := by
+  rcases F.2.exists_neg_facet with ⟨leftNeg, hleftNeg, hsleftNeg⟩
+  rcases K.2.exists_neg_facet with ⟨rightNeg, hrightNeg, hsrightNeg⟩
+  rcases F.2.exists_pos_facet with ⟨leftPos, hleftPos, hsleftPos⟩
+  rcases K.2.exists_pos_facet with ⟨rightPos, hrightPos, hsrightPos⟩
+  let negFacet : SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1) :=
+    ⟨(leftNeg, rightNeg), hsleftNeg.trans hsrightNeg.symm⟩
+  let posFacet : SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1) :=
+    ⟨(leftPos, rightPos), hsleftPos.trans hsrightPos.symm⟩
+  apply hansenJoinFaceEquiv_neutral_of_both_signs A B _ negFacet posFacet
+  · exact ⟨hleftNeg, hrightNeg⟩
+  · exact hsleftNeg
+  · exact ⟨hleftPos, hrightPos⟩
+  · exact hsleftPos
+
 /-- The four restricted-product codes for join faces. -/
 abbrev JoinFaceCode (A : SimpleGraph V) (B : SimpleGraph W) :=
   PUnit.{1} ⊕ ((RootedPos A × RootedPos B) ⊕
@@ -963,6 +1011,88 @@ noncomputable def joinFaceCodeEquiv
     JoinFaceCode A B ≃ HansenCombinatorialFace (A ⊗g B) :=
   Equiv.ofBijective (joinFaceCodeToFace A B)
     ⟨joinFaceCodeToFace_injective A B, joinFaceCodeToFace_surjective A B⟩
+
+/-- The positive-rooted stratum of a Hansen graph join is the product of the
+two positive-rooted factor strata. -/
+noncomputable def joinRootedPosMap
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    RootedPos A × RootedPos B → RootedPos (A ⊗g B) :=
+  fun pair ↦ ⟨joinRootedPos A B pair.1 pair.2,
+    joinRootedPos_isRootedPos A B pair.1 pair.2⟩
+
+theorem joinRootedPosMap_bijective
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    Function.Bijective (joinRootedPosMap A B) := by
+  constructor
+  · intro p q h
+    apply joinRootedPos_pair_injective A B
+    exact congrArg Subtype.val h
+  · intro X
+    let code := (joinFaceCodeEquiv A B).symm X.1
+    have hrepr : joinFaceCodeToFace A B code = X.1 :=
+      (joinFaceCodeEquiv A B).apply_symm_apply X.1
+    rcases code with unit | code
+    · change top (A ⊗g B) = X.1 at hrepr
+      exact False.elim (X.2.ne_top hrepr.symm)
+    · rcases code with pair | code
+      · exact ⟨pair, Subtype.ext hrepr⟩
+      · rcases code with pair | pair
+        · change joinRootedNeg A B pair.1 pair.2 = X.1 at hrepr
+          exfalso
+          apply X.2.not_isRootedNeg
+          rw [← hrepr]
+          exact joinRootedNeg_isRootedNeg A B pair.1 pair.2
+        · change joinNeutral A B pair.1 pair.2 = X.1 at hrepr
+          exfalso
+          apply X.2.not_isNeutralOrEmpty
+          rw [← hrepr]
+          exact joinNeutral_isNeutralOrEmpty A B pair.1 pair.2
+
+noncomputable def joinRootedPosEquiv
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    RootedPos A × RootedPos B ≃ RootedPos (A ⊗g B) :=
+  Equiv.ofBijective (joinRootedPosMap A B) (joinRootedPosMap_bijective A B)
+
+/-- The neutral-or-empty stratum of a Hansen graph join is the product of
+the two neutral-or-empty factor strata. -/
+noncomputable def joinNeutralMap
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    NeutralOrEmpty A × NeutralOrEmpty B → NeutralOrEmpty (A ⊗g B) :=
+  fun pair ↦ ⟨joinNeutral A B pair.1 pair.2,
+    joinNeutral_isNeutralOrEmpty A B pair.1 pair.2⟩
+
+theorem joinNeutralMap_bijective
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    Function.Bijective (joinNeutralMap A B) := by
+  constructor
+  · intro p q h
+    apply joinNeutral_pair_injective A B
+    exact congrArg Subtype.val h
+  · intro X
+    let code := (joinFaceCodeEquiv A B).symm X.1
+    have hrepr : joinFaceCodeToFace A B code = X.1 :=
+      (joinFaceCodeEquiv A B).apply_symm_apply X.1
+    rcases code with unit | code
+    · change top (A ⊗g B) = X.1 at hrepr
+      exact False.elim (X.2.ne_top hrepr.symm)
+    · rcases code with pair | code
+      · change joinRootedPos A B pair.1 pair.2 = X.1 at hrepr
+        exfalso
+        apply (joinRootedPos_isRootedPos A B pair.1 pair.2).not_isNeutralOrEmpty
+        rw [hrepr]
+        exact X.2
+      · rcases code with pair | pair
+        · change joinRootedNeg A B pair.1 pair.2 = X.1 at hrepr
+          exfalso
+          apply (joinRootedNeg_isRootedNeg A B pair.1 pair.2).not_isNeutralOrEmpty
+          rw [hrepr]
+          exact X.2
+        · exact ⟨pair, Subtype.ext hrepr⟩
+
+noncomputable def joinNeutralEquiv
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    NeutralOrEmpty A × NeutralOrEmpty B ≃ NeutralOrEmpty (A ⊗g B) :=
+  Equiv.ofBijective (joinNeutralMap A B) (joinNeutralMap_bijective A B)
 
 private theorem hansenJoinFaceEquiv_le_iff
     (A : SimpleGraph V) (B : SimpleGraph W)

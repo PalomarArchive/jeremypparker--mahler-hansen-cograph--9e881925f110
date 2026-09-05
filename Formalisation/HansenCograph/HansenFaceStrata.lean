@@ -207,6 +207,20 @@ theorem IsRootedPos.not_isNeutralOrEmpty {G : SimpleGraph V}
   intro hneutral
   exact hneutral.1 hF.1
 
+theorem IsRootedNeg.not_isNeutralOrEmpty {G : SimpleGraph V}
+    {F : HansenCombinatorialFace G} (hF : F.IsRootedNeg) :
+    ¬F.IsNeutralOrEmpty := by
+  intro hneutral
+  exact hneutral.2 hF.1
+
+theorem IsNeutralOrEmpty.ne_top {G : SimpleGraph V}
+    {F : HansenCombinatorialFace G} (hF : F.IsNeutralOrEmpty) :
+    F ≠ top G := by
+  intro h
+  apply hF.1
+  rw [h]
+  exact containsVertex_top G _
+
 /-- Every face below a positive-rooted face is itself positive-rooted or
 neutral-or-empty. -/
 theorem IsRootedPos.lower_strata {G : SimpleGraph V}
