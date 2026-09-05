@@ -185,11 +185,11 @@ instance : Fintype NeutralOrEmpty := by infer_instance
 instance : Fintype Corner := by infer_instance
 instance : Fintype NeutralDistinguishedOrEmpty := by infer_instance
 
-theorem card_rootedPos : Fintype.card RootedPos = 3 := by native_decide
-theorem card_neutralOrEmpty : Fintype.card NeutralOrEmpty = 3 := by native_decide
-theorem card_corner : Fintype.card Corner = 2 := by native_decide
+theorem card_rootedPos : Fintype.card RootedPos = 3 := by decide
+theorem card_neutralOrEmpty : Fintype.card NeutralOrEmpty = 3 := by decide
+theorem card_corner : Fintype.card Corner = 2 := by decide
 theorem card_neutralDistinguishedOrEmpty :
-    Fintype.card NeutralDistinguishedOrEmpty = 2 := by native_decide
+    Fintype.card NeutralDistinguishedOrEmpty = 2 := by decide
 
 end SingletonFace
 
