@@ -963,6 +963,104 @@ noncomputable def joinFaceCodeEquiv
   Equiv.ofBijective (joinFaceCodeToFace A B)
     ⟨joinFaceCodeToFace_injective A B, joinFaceCodeToFace_surjective A B⟩
 
+private theorem hansenJoinFaceEquiv_le_iff
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (C D : AbstractJoinFace A B) :
+    hansenJoinFaceEquiv A B C ≤ hansenJoinFaceEquiv A B D ↔ C ≤ D := by
+  simpa only [hansenJoinFaceEquiv] using
+    incidenceClosedTransportSurjEquiv_le_iff
+      (signedJoinIncidence
+        (signA := fun f : HansenFacetLabel A ↦ f.1)
+        (signB := fun f : HansenFacetLabel B ↦ f.1)
+        (hansenLabelIncidence A) (hansenLabelIncidence B))
+      (hansenLabelIncidence (A ⊗g B))
+      (joinVertexLabelMap A B) (joinFacetLabelEquiv A B)
+      (joinVertexLabelMap_surjective A B)
+      (fun vertex facet ↦ hansenLabelIncidence_join_map A B vertex facet) C D
+
+/-- Within the positive-rooted stratum, the Hansen join face order is the
+componentwise product order. -/
+theorem joinRootedPos_le_iff
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (F₁ F₂ : RootedPos A) (K₁ K₂ : RootedPos B) :
+    joinRootedPos A B F₁ K₁ ≤ joinRootedPos A B F₂ K₂ ↔
+      F₁.1 ≤ F₂.1 ∧ K₁.1 ≤ K₂.1 := by
+  change hansenJoinFaceEquiv A B _ ≤ hansenJoinFaceEquiv A B _ ↔ _
+  rw [hansenJoinFaceEquiv_le_iff]
+  change sameSignFacetProduct
+      (F₂.1 : Set (HansenFacetLabel A)) (K₂.1 : Set (HansenFacetLabel B)) ⊆
+      sameSignFacetProduct
+        (F₁.1 : Set (HansenFacetLabel A)) (K₁.1 : Set (HansenFacetLabel B)) ↔
+    (F₂.1 : Set (HansenFacetLabel A)) ⊆ (F₁.1 : Set (HansenFacetLabel A)) ∧
+      (K₂.1 : Set (HansenFacetLabel B)) ⊆ (K₁.1 : Set (HansenFacetLabel B))
+  constructor
+  · intro h
+    constructor
+    · rw [← rootedPos_left_projection A B F₂ K₂,
+          ← rootedPos_left_projection A B F₁ K₁]
+      exact Set.image_mono h
+    · rw [← rootedPos_right_projection A B F₂ K₂,
+          ← rootedPos_right_projection A B F₁ K₁]
+      exact Set.image_mono h
+  · rintro ⟨hF, hK⟩ facet hfacet
+    exact ⟨hF hfacet.1, hK hfacet.2⟩
+
+/-- Within the neutral-or-empty stratum, the Hansen join face order is the
+componentwise product order. -/
+theorem joinNeutral_le_iff
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (F₁ F₂ : NeutralOrEmpty A) (K₁ K₂ : NeutralOrEmpty B) :
+    joinNeutral A B F₁ K₁ ≤ joinNeutral A B F₂ K₂ ↔
+      F₁.1 ≤ F₂.1 ∧ K₁.1 ≤ K₂.1 := by
+  change hansenJoinFaceEquiv A B _ ≤ hansenJoinFaceEquiv A B _ ↔ _
+  rw [hansenJoinFaceEquiv_le_iff]
+  change sameSignFacetProduct
+      (F₂.1 : Set (HansenFacetLabel A)) (K₂.1 : Set (HansenFacetLabel B)) ⊆
+      sameSignFacetProduct
+        (F₁.1 : Set (HansenFacetLabel A)) (K₁.1 : Set (HansenFacetLabel B)) ↔
+    (F₂.1 : Set (HansenFacetLabel A)) ⊆ (F₁.1 : Set (HansenFacetLabel A)) ∧
+      (K₂.1 : Set (HansenFacetLabel B)) ⊆ (K₁.1 : Set (HansenFacetLabel B))
+  constructor
+  · intro h
+    constructor
+    · rw [← neutral_left_projection A B F₂ K₂,
+          ← neutral_left_projection A B F₁ K₁]
+      exact Set.image_mono h
+    · rw [← neutral_right_projection A B F₂ K₂,
+          ← neutral_right_projection A B F₁ K₁]
+      exact Set.image_mono h
+  · rintro ⟨hF, hK⟩ facet hfacet
+    exact ⟨hF hfacet.1, hK hfacet.2⟩
+
+/-- Crossing from a neutral-or-empty join face to a positive-rooted join
+face is likewise componentwise.  This is the order-theoretic portal bridge
+used by the full-flag recurrence. -/
+theorem joinNeutral_le_joinRootedPos_iff
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (E : NeutralOrEmpty A) (L : NeutralOrEmpty B)
+    (F : RootedPos A) (K : RootedPos B) :
+    joinNeutral A B E L ≤ joinRootedPos A B F K ↔
+      E.1 ≤ F.1 ∧ L.1 ≤ K.1 := by
+  change hansenJoinFaceEquiv A B _ ≤ hansenJoinFaceEquiv A B _ ↔ _
+  rw [hansenJoinFaceEquiv_le_iff]
+  change sameSignFacetProduct
+      (F.1 : Set (HansenFacetLabel A)) (K.1 : Set (HansenFacetLabel B)) ⊆
+      sameSignFacetProduct
+        (E.1 : Set (HansenFacetLabel A)) (L.1 : Set (HansenFacetLabel B)) ↔
+    (F.1 : Set (HansenFacetLabel A)) ⊆ (E.1 : Set (HansenFacetLabel A)) ∧
+      (K.1 : Set (HansenFacetLabel B)) ⊆ (L.1 : Set (HansenFacetLabel B))
+  constructor
+  · intro h
+    constructor
+    · rw [← rootedPos_left_projection A B F K,
+          ← neutral_left_projection A B E L]
+      exact Set.image_mono h
+    · rw [← rootedPos_right_projection A B F K,
+          ← neutral_right_projection A B E L]
+      exact Set.image_mono h
+  · rintro ⟨hF, hK⟩ facet hfacet
+    exact ⟨hF hfacet.1, hK hfacet.2⟩
+
 end HansenCombinatorialFace
 
 end HansenCograph
