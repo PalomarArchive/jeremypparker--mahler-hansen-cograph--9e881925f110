@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeremy P Parker
 -/
 import Formalisation.HansenCograph.HansenFaceStrata
+import Mathlib.Order.Cover
 
 /-!
 # Restricted-product faces for a Hansen graph join
@@ -1060,6 +1061,85 @@ theorem joinNeutral_le_joinRootedPos_iff
       exact Set.image_mono h
   · rintro ⟨hF, hK⟩ facet hfacet
     exact ⟨hF hfacet.1, hK hfacet.2⟩
+
+/-- A neutral-to-positive cover in a Hansen graph join projects to covers in
+both factors.  This is the forward half of the portal-cover product law. -/
+theorem joinPortal_covBy_factors
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (E : NeutralOrEmpty A) (L : NeutralOrEmpty B)
+    (F : RootedPos A) (K : RootedPos B)
+    (hportal : joinNeutral A B E L ⋖ joinRootedPos A B F K) :
+    E.1 ⋖ F.1 ∧ L.1 ⋖ K.1 := by
+  have hcomp := (joinNeutral_le_joinRootedPos_iff A B E L F K).mp hportal.le
+  constructor
+  · apply covBy_of_eq_or_eq
+    · exact lt_of_le_of_ne hcomp.1 (by
+        intro hEF
+        exact F.2.not_isNeutralOrEmpty (hEF ▸ E.2))
+    · intro X hEX hXF
+      rcases F.2.lower_strata hXF with hXpos | hXneutral
+      · let Xpos : RootedPos A := ⟨X, hXpos⟩
+        have hlower : joinNeutral A B E L ≤ joinRootedPos A B Xpos K :=
+          (joinNeutral_le_joinRootedPos_iff A B E L Xpos K).mpr
+            ⟨hEX, hcomp.2⟩
+        have hupper : joinRootedPos A B Xpos K ≤ joinRootedPos A B F K :=
+          (joinRootedPos_le_iff A B Xpos F K K).mpr ⟨hXF, le_rfl⟩
+        rcases hportal.eq_or_eq hlower hupper with heq | heq
+        · exact False.elim
+            (joinRootedPos_ne_joinNeutral A B (Xpos, K) (E, L) heq)
+        · have hpairs : (Xpos, K) = (F, K) :=
+            joinRootedPos_pair_injective A B heq
+          exact Or.inr (by
+            simpa only [Xpos] using congrArg
+              (fun pair : RootedPos A × RootedPos B ↦ pair.1.1) hpairs)
+      · let Xneutral : NeutralOrEmpty A := ⟨X, hXneutral⟩
+        have hlower : joinNeutral A B E L ≤ joinNeutral A B Xneutral L :=
+          (joinNeutral_le_iff A B E Xneutral L L).mpr ⟨hEX, le_rfl⟩
+        have hupper : joinNeutral A B Xneutral L ≤ joinRootedPos A B F K :=
+          (joinNeutral_le_joinRootedPos_iff A B Xneutral L F K).mpr
+            ⟨hXF, hcomp.2⟩
+        rcases hportal.eq_or_eq hlower hupper with heq | heq
+        · have hpairs : (Xneutral, L) = (E, L) :=
+            joinNeutral_pair_injective A B heq
+          exact Or.inl (by
+            simpa only [Xneutral] using congrArg
+              (fun pair : NeutralOrEmpty A × NeutralOrEmpty B ↦ pair.1.1) hpairs)
+        · exact False.elim
+            (joinRootedPos_ne_joinNeutral A B (F, K) (Xneutral, L) heq.symm)
+  · apply covBy_of_eq_or_eq
+    · exact lt_of_le_of_ne hcomp.2 (by
+        intro hLK
+        exact K.2.not_isNeutralOrEmpty (hLK ▸ L.2))
+    · intro X hLX hXK
+      rcases K.2.lower_strata hXK with hXpos | hXneutral
+      · let Xpos : RootedPos B := ⟨X, hXpos⟩
+        have hlower : joinNeutral A B E L ≤ joinRootedPos A B F Xpos :=
+          (joinNeutral_le_joinRootedPos_iff A B E L F Xpos).mpr
+            ⟨hcomp.1, hLX⟩
+        have hupper : joinRootedPos A B F Xpos ≤ joinRootedPos A B F K :=
+          (joinRootedPos_le_iff A B F F Xpos K).mpr ⟨le_rfl, hXK⟩
+        rcases hportal.eq_or_eq hlower hupper with heq | heq
+        · exact False.elim
+            (joinRootedPos_ne_joinNeutral A B (F, Xpos) (E, L) heq)
+        · have hpairs : (F, Xpos) = (F, K) :=
+            joinRootedPos_pair_injective A B heq
+          exact Or.inr (by
+            simpa only [Xpos] using congrArg
+              (fun pair : RootedPos A × RootedPos B ↦ pair.2.1) hpairs)
+      · let Xneutral : NeutralOrEmpty B := ⟨X, hXneutral⟩
+        have hlower : joinNeutral A B E L ≤ joinNeutral A B E Xneutral :=
+          (joinNeutral_le_iff A B E E L Xneutral).mpr ⟨le_rfl, hLX⟩
+        have hupper : joinNeutral A B E Xneutral ≤ joinRootedPos A B F K :=
+          (joinNeutral_le_joinRootedPos_iff A B E Xneutral F K).mpr
+            ⟨hcomp.1, hXK⟩
+        rcases hportal.eq_or_eq hlower hupper with heq | heq
+        · have hpairs : (E, Xneutral) = (E, L) :=
+            joinNeutral_pair_injective A B heq
+          exact Or.inl (by
+            simpa only [Xneutral] using congrArg
+              (fun pair : NeutralOrEmpty A × NeutralOrEmpty B ↦ pair.2.1) hpairs)
+        · exact False.elim
+            (joinRootedPos_ne_joinNeutral A B (F, K) (E, Xneutral) heq.symm)
 
 end HansenCombinatorialFace
 

@@ -11,6 +11,8 @@ open HansenCograph
 
 #print axioms HansenCombinatorialFace.eq_top_iff_contains_both
 #print axioms HansenCombinatorialFace.strata_cases
+#print axioms HansenCombinatorialFace.ContainsVertex.mono
+#print axioms HansenCombinatorialFace.IsRootedPos.lower_strata
 #print axioms HansenCombinatorialFace.hansenCentralFaceEquiv_involutive
 #print axioms HansenCombinatorialFace.rootedPosNegEquiv
 #print axioms hansenJoinFaceEquiv
@@ -23,3 +25,4 @@ open HansenCograph
 #print axioms HansenCombinatorialFace.joinRootedPos_le_iff
 #print axioms HansenCombinatorialFace.joinNeutral_le_iff
 #print axioms HansenCombinatorialFace.joinNeutral_le_joinRootedPos_iff
+#print axioms HansenCombinatorialFace.joinPortal_covBy_factors

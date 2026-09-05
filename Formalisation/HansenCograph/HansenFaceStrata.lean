@@ -55,6 +55,14 @@ def IsInPositiveDistinguishedFacet {G : SimpleGraph V}
     (F : HansenCombinatorialFace G) : Prop :=
   positiveDistinguishedFacet G ∈ (F : Set (HansenFacetLabel G))
 
+/-- Vertex containment is monotone in the face order. -/
+theorem ContainsVertex.mono {G : SimpleGraph V}
+    {F K : HansenCombinatorialFace G} (hFK : F ≤ K)
+    {vertex : HansenVertexLabel G} (hF : F.ContainsVertex vertex) :
+    K.ContainsVertex vertex := by
+  intro facet hfacet
+  exact hF facet (hFK hfacet)
+
 @[simp] theorem emptyHansenVertex_incident_iff_ne
     (G : SimpleGraph V) (sign : HansenSign) (facet : HansenFacetLabel G) :
     hansenLabelIncidence G (emptyHansenVertex G sign) facet ↔
@@ -178,6 +186,44 @@ theorem strata_cases (G : SimpleGraph V) (F : HansenCombinatorialFace G) :
   · by_cases hneg : F.ContainsVertex (emptyHansenVertex G HansenSign.neg)
     · exact Or.inr (Or.inr (Or.inl ⟨hneg, hpos⟩))
     · exact Or.inr (Or.inr (Or.inr ⟨hpos, hneg⟩))
+
+theorem IsRootedPos.ne_top {G : SimpleGraph V}
+    {F : HansenCombinatorialFace G} (hF : F.IsRootedPos) :
+    F ≠ top G := by
+  intro h
+  apply hF.2
+  rw [h]
+  exact containsVertex_top G _
+
+theorem IsRootedPos.not_isRootedNeg {G : SimpleGraph V}
+    {F : HansenCombinatorialFace G} (hF : F.IsRootedPos) :
+    ¬F.IsRootedNeg := by
+  intro hneg
+  exact hF.2 hneg.1
+
+theorem IsRootedPos.not_isNeutralOrEmpty {G : SimpleGraph V}
+    {F : HansenCombinatorialFace G} (hF : F.IsRootedPos) :
+    ¬F.IsNeutralOrEmpty := by
+  intro hneutral
+  exact hneutral.1 hF.1
+
+/-- Every face below a positive-rooted face is itself positive-rooted or
+neutral-or-empty. -/
+theorem IsRootedPos.lower_strata {G : SimpleGraph V}
+    {F X : HansenCombinatorialFace G} (hF : F.IsRootedPos) (hXF : X ≤ F) :
+    X.IsRootedPos ∨ X.IsNeutralOrEmpty := by
+  rcases strata_cases G X with htop | hpos | hneg | hneutral
+  · exfalso
+    apply hF.ne_top
+    rw [htop] at hXF
+    apply le_antisymm
+    · intro facet hfacet
+      exact hfacet.elim
+    · exact hXF
+  · exact Or.inl hpos
+  · exfalso
+    exact hF.2 (hneg.1.mono hXF)
+  · exact Or.inr hneutral
 
 /-- Every containing facet of a positive-rooted face has negative sign. -/
 theorem IsRootedPos.facet_sign {G : SimpleGraph V}
