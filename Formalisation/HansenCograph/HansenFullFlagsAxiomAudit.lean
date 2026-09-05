@@ -12,6 +12,8 @@ open HansenCograph
 #print axioms incidenceClosedTransportOrderIso
 #print axioms incidenceClosedDualOrderIso
 #print axioms flagOrderDualEquiv
+#print axioms hansenCentralFaceOrderIso_involutive
+#print axioms hansenCentralFlagEquiv
 #print axioms hansenFaceOrderIso
 #print axioms hansenFaceComplOrderIso
 #print axioms hansenFullFlagCount_iso

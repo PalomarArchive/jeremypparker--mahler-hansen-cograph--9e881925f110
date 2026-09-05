@@ -113,6 +113,26 @@ theorem centralFace_rootedNeg_to_rootedPos {G : SimpleGraph V}
         HansenSign.flip, emptyHansenVertex] using hcontains)
     exact h
 
+/-- Central symmetry preserves the neutral-or-empty stratum. -/
+theorem centralFace_neutral_to_neutral {G : SimpleGraph V}
+    {F : HansenCombinatorialFace G} (hF : F.IsNeutralOrEmpty) :
+    (hansenCentralFaceEquiv G F).IsNeutralOrEmpty := by
+  constructor
+  · intro hpos
+    apply hF.2
+    have h := (hansenCentralFaceEquiv_contains G F
+      (emptyHansenVertex G HansenSign.neg)).mp
+      (by simpa [ContainsVertex, vertexSignFlipEquiv, HansenSign.flipEquiv,
+        HansenSign.flip, emptyHansenVertex] using hpos)
+    exact h
+  · intro hneg
+    apply hF.1
+    have h := (hansenCentralFaceEquiv_contains G F
+      (emptyHansenVertex G HansenSign.pos)).mp
+      (by simpa [ContainsVertex, vertexSignFlipEquiv, HansenSign.flipEquiv,
+        HansenSign.flip, emptyHansenVertex] using hneg)
+    exact h
+
 theorem hansenCentralFaceEquiv_involutive (G : SimpleGraph V)
     (F : HansenCombinatorialFace G) :
     hansenCentralFaceEquiv G (hansenCentralFaceEquiv G F) = F := by

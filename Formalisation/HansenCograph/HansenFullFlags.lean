@@ -117,6 +117,44 @@ variable {V : Type u} {W : Type v}
 variable [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
 variable {G : SimpleGraph V} {H : SimpleGraph W}
 
+/-- Central symmetry is an order automorphism of the intrinsic Hansen face
+lattice. -/
+noncomputable def hansenCentralFaceOrderIso (G : SimpleGraph V) :
+    HansenCombinatorialFace G ≃o HansenCombinatorialFace G :=
+  incidenceClosedTransportOrderIso
+    (hansenLabelIncidence G) (hansenLabelIncidence G)
+    (vertexSignFlipEquiv G) (facetSignFlipEquiv G)
+    (hansenLabelIncidence_signFlip G)
+
+theorem hansenCentralFaceOrderIso_involutive (G : SimpleGraph V)
+    (F : HansenCombinatorialFace G) :
+    hansenCentralFaceOrderIso G (hansenCentralFaceOrderIso G F) = F := by
+  exact HansenCombinatorialFace.hansenCentralFaceEquiv_involutive G F
+
+/-- Central symmetry acts involutively on full flags. -/
+noncomputable def hansenCentralFlagEquiv (G : SimpleGraph V) :
+    Flag (HansenCombinatorialFace G) ≃ Flag (HansenCombinatorialFace G) where
+  toFun := Flag.map (hansenCentralFaceOrderIso G)
+  invFun := Flag.map (hansenCentralFaceOrderIso G)
+  left_inv s := by
+    apply Flag.ext
+    ext F
+    constructor
+    · rintro ⟨middle, ⟨original, horiginal, rfl⟩, rfl⟩
+      simpa only [hansenCentralFaceOrderIso_involutive] using horiginal
+    · intro hF
+      exact ⟨hansenCentralFaceOrderIso G F, ⟨F, hF, rfl⟩,
+        hansenCentralFaceOrderIso_involutive G F⟩
+  right_inv s := by
+    apply Flag.ext
+    ext F
+    constructor
+    · rintro ⟨middle, ⟨original, horiginal, rfl⟩, rfl⟩
+      simpa only [hansenCentralFaceOrderIso_involutive] using horiginal
+    · intro hF
+      exact ⟨hansenCentralFaceOrderIso G F, ⟨F, hF, rfl⟩,
+        hansenCentralFaceOrderIso_involutive G F⟩
+
 /-- Relabelling a graph gives an order isomorphism of its intrinsic Hansen
 face lattices. -/
 noncomputable def hansenFaceOrderIso (e : G ≃g H) :
