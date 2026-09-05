@@ -353,6 +353,52 @@ theorem IsNeutralOrEmpty.exists_facet_sign {G : SimpleGraph V}
   | neg => exact hF.exists_neg_facet
   | pos => exact hF.exists_pos_facet
 
+/-- The negative-sign part of a neutral face's containing-facet set. -/
+def positiveRootFacetPart {G : SimpleGraph V} (F : NeutralOrEmpty G) :
+    Set (HansenFacetLabel G) :=
+  {facet | facet ∈ (F.1 : Set (HansenFacetLabel G)) ∧
+    facet.1 = HansenSign.neg}
+
+/-- Close the negative-sign containing facets of a neutral face.  The result
+is a proper face containing the positive apex. -/
+noncomputable def positiveRootExtension {G : SimpleGraph V}
+    (F : NeutralOrEmpty G) : RootedPos G := by
+  let face : HansenCombinatorialFace G :=
+    { carrier := incidenceClosure (hansenLabelIncidence G)
+        (positiveRootFacetPart F)
+      isClosed := incidenceClosure_idem _ _ }
+  refine ⟨face, ?_, ?_⟩
+  · intro facet hfacet
+    apply hfacet
+    intro selected hselected
+    apply (emptyHansenVertex_incident_iff_ne G HansenSign.pos selected).mpr
+    rw [hselected.2]
+    decide
+  · intro hcontains
+    rcases F.2.exists_neg_facet with ⟨facet, hfacet, hsign⟩
+    have hclosed : facet ∈ (face : Set (HansenFacetLabel G)) :=
+      subset_incidenceClosure _ _ ⟨hfacet, hsign⟩
+    have hincident := hcontains facet hclosed
+    exact ((emptyHansenVertex_incident_iff_ne G HansenSign.neg facet).mp
+      hincident) hsign
+
+theorem le_positiveRootExtension {G : SimpleGraph V}
+    (F : NeutralOrEmpty G) : F.1 ≤ (positiveRootExtension F).1 := by
+  change (incidenceClosure (hansenLabelIncidence G)
+      (positiveRootFacetPart F)) ⊆ (F.1 : Set (HansenFacetLabel G))
+  calc
+    incidenceClosure (hansenLabelIncidence G) (positiveRootFacetPart F) ⊆
+        incidenceClosure (hansenLabelIncidence G)
+          (F.1 : Set (HansenFacetLabel G)) :=
+      incidenceClosure_mono _ (fun _ hfacet ↦ hfacet.1)
+    _ = (F.1 : Set (HansenFacetLabel G)) := F.1.isClosed
+
+theorem lt_positiveRootExtension {G : SimpleGraph V}
+    (F : NeutralOrEmpty G) : F.1 < (positiveRootExtension F).1 := by
+  apply lt_of_le_of_ne (le_positiveRootExtension F)
+  intro heq
+  exact F.2.1 (heq ▸ (positiveRootExtension F).2.1)
+
 end HansenCombinatorialFace
 
 end HansenCograph

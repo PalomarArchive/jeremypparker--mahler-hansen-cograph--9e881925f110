@@ -13,6 +13,9 @@ open HansenCograph
 #print axioms HansenCombinatorialFace.strata_cases
 #print axioms HansenCombinatorialFace.ContainsVertex.mono
 #print axioms HansenCombinatorialFace.IsRootedPos.lower_strata
+#print axioms HansenCombinatorialFace.positiveRootExtension
+#print axioms HansenCombinatorialFace.le_positiveRootExtension
+#print axioms HansenCombinatorialFace.lt_positiveRootExtension
 #print axioms HansenCombinatorialFace.hansenCentralFaceEquiv_involutive
 #print axioms HansenCombinatorialFace.rootedPosNegEquiv
 #print axioms hansenJoinFaceEquiv
