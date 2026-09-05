@@ -24,3 +24,4 @@ open HansenCograph
 #print axioms HansenCombinatorialFace.hansenPointedFaceState_s
 #print axioms HansenCombinatorialFace.hansenPointedFaceState_join
 #print axioms HansenCombinatorialFace.hansenPointedFaceState_compl
+#print axioms HansenCombinatorialFace.hansenPointedFaceState_sum

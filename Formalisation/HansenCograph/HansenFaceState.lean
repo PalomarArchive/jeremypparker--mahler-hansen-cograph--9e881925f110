@@ -934,5 +934,21 @@ theorem hansenPointedFaceState_compl (G : SimpleGraph V) :
       (rootedFaceCount G : ℤ) - (cornerFaceCount G : ℤ) + 1
     linarith
 
+theorem compl_sum_eq_join_compl (A : SimpleGraph V) (B : SimpleGraph W) :
+    (A ⊕g B)ᶜ = Aᶜ ⊗g Bᶜ := by
+  ext x y
+  rcases x with x | x <;> rcases y with y | y <;> simp
+
+/-- Disjoint graph union realizes the abstract union recurrence. -/
+theorem hansenPointedFaceState_sum
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    hansenPointedFaceState (A ⊕g B) =
+      (hansenPointedFaceState A).union (hansenPointedFaceState B) := by
+  have h := hansenPointedFaceState_compl (A ⊕g B)
+  rw [compl_sum_eq_join_compl, hansenPointedFaceState_join,
+    hansenPointedFaceState_compl A, hansenPointedFaceState_compl B] at h
+  have hd := congrArg PointedFaceState.dual h
+  simpa [PointedFaceState.union] using hd.symm
+
 end HansenCombinatorialFace
 end HansenCograph
