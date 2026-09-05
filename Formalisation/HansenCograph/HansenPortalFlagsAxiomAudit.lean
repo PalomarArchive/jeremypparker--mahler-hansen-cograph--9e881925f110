@@ -12,3 +12,4 @@ open HansenCograph
 #print axioms HansenCombinatorialFace.portal_eq_of_mem_flag
 #print axioms HansenCombinatorialFace.portalFlagToFlag_injective
 #print axioms HansenCombinatorialFace.portalFlagEmbedding
+#print axioms HansenCombinatorialFace.hansenPositivePortalFlagCount_le_fullFlagCount

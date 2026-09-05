@@ -105,6 +105,19 @@ noncomputable def portalFlagEmbedding (G : SimpleGraph V) :
     HansenPortalFlag G ↪ Flag (HansenCombinatorialFace G) :=
   ⟨portalFlagToFlag G, portalFlagToFlag_injective G⟩
 
+noncomputable instance instFintypeHansenPortalFlag (G : SimpleGraph V) :
+    Fintype (HansenPortalFlag G) := Fintype.ofFinite _
+
+/-- Number of full flags marked by their positive Hansen portal. -/
+noncomputable def hansenPositivePortalFlagCount (G : SimpleGraph V) : Nat :=
+  Fintype.card (HansenPortalFlag G)
+
+/-- Positive marked-portal flags form a genuine subcount of all full flags. -/
+theorem hansenPositivePortalFlagCount_le_fullFlagCount (G : SimpleGraph V) :
+    hansenPositivePortalFlagCount G ≤ hansenFullFlagCount G := by
+  exact Fintype.card_le_of_injective (portalFlagToFlag G)
+    (portalFlagToFlag_injective G)
+
 end HansenCombinatorialFace
 
 end HansenCograph
