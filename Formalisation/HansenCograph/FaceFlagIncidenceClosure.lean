@@ -118,6 +118,13 @@ theorem IncidenceClosedSet.ext {inc : V → F → Prop}
     {A B : IncidenceClosedSet inc} (h : (A : Set F) = B) : A = B :=
   SetLike.coe_injective h
 
+/-- Face order is reverse inclusion of containing-facet sets. -/
+instance (inc : V → F → Prop) : PartialOrder (IncidenceClosedSet inc) where
+  le A B := (B : Set F) ⊆ A
+  le_refl _ := Set.Subset.rfl
+  le_trans _ _ _ hAB hBC := hBC.trans hAB
+  le_antisymm A B hAB hBA := IncidenceClosedSet.ext (Set.Subset.antisymm hBA hAB)
+
 /-- Transpose an incidence relation. -/
 def dualIncidence (inc : V → F → Prop) : F → V → Prop :=
   fun facet vertex ↦ inc vertex facet
@@ -217,6 +224,30 @@ theorem incidenceClosedTransportSurjEquiv_models
     rcases hf' with ⟨f, hf, rfl⟩
     exact (hinc vertex f).mpr (h f hf)
 
+/-- Transport of closed incidence sets preserves the reverse-inclusion face
+order. -/
+theorem incidenceClosedTransportSurjEquiv_le_iff
+    {V' F' : Type*} (inc : V → F → Prop) (inc' : V' → F' → Prop)
+    (vertexMap : V → V') (facetEquiv : F ≃ F')
+    (hvertex : Function.Surjective vertexMap)
+    (hinc : ∀ v f, inc' (vertexMap v) (facetEquiv f) ↔ inc v f)
+    (C D : IncidenceClosedSet inc) :
+    incidenceClosedTransportSurjEquiv inc inc' vertexMap facetEquiv
+        hvertex hinc C ≤
+      incidenceClosedTransportSurjEquiv inc inc' vertexMap facetEquiv
+        hvertex hinc D ↔
+      C ≤ D := by
+  change facetEquiv '' (D : Set F) ⊆ facetEquiv '' (C : Set F) ↔
+    (D : Set F) ⊆ C
+  constructor
+  · intro h facet hfacet
+    have himage := h ⟨facet, hfacet, rfl⟩
+    rcases himage with ⟨original, horiginal, heq⟩
+    exact facetEquiv.injective heq ▸ horiginal
+  · intro h facet hfacet
+    rcases hfacet with ⟨original, horiginal, rfl⟩
+    exact ⟨original, h horiginal, rfl⟩
+
 /-- Transport closed incidence sets across equivalences of both label types. -/
 def incidenceClosedTransportEquiv
     {V' F' : Type*} (inc : V → F → Prop) (inc' : V' → F' → Prop)
@@ -226,12 +257,27 @@ def incidenceClosedTransportEquiv
   incidenceClosedTransportSurjEquiv inc inc' vertexEquiv facetEquiv
     vertexEquiv.surjective hinc
 
-/-- Face order is reverse inclusion of containing-facet sets. -/
-instance (inc : V → F → Prop) : PartialOrder (IncidenceClosedSet inc) where
-  le A B := (B : Set F) ⊆ A
-  le_refl _ := Set.Subset.rfl
-  le_trans _ _ _ hAB hBC := hBC.trans hAB
-  le_antisymm A B hAB hBA := IncidenceClosedSet.ext (Set.Subset.antisymm hBA hAB)
+theorem incidenceClosedTransportEquiv_le_iff
+    {V' F' : Type*} (inc : V → F → Prop) (inc' : V' → F' → Prop)
+    (vertexEquiv : V ≃ V') (facetEquiv : F ≃ F')
+    (hinc : ∀ v f, inc' (vertexEquiv v) (facetEquiv f) ↔ inc v f)
+    (C D : IncidenceClosedSet inc) :
+    incidenceClosedTransportEquiv inc inc' vertexEquiv facetEquiv hinc C ≤
+        incidenceClosedTransportEquiv inc inc' vertexEquiv facetEquiv hinc D ↔
+      C ≤ D :=
+  incidenceClosedTransportSurjEquiv_le_iff inc inc' vertexEquiv facetEquiv
+    vertexEquiv.surjective hinc C D
+
+/-- Transporting both sides of a finite incidence relation gives an order
+isomorphism of the corresponding closed-set face lattices. -/
+def incidenceClosedTransportOrderIso
+    {V' F' : Type*} (inc : V → F → Prop) (inc' : V' → F' → Prop)
+    (vertexEquiv : V ≃ V') (facetEquiv : F ≃ F')
+    (hinc : ∀ v f, inc' (vertexEquiv v) (facetEquiv f) ↔ inc v f) :
+    IncidenceClosedSet inc ≃o IncidenceClosedSet inc' where
+  toEquiv := incidenceClosedTransportEquiv inc inc' vertexEquiv facetEquiv hinc
+  map_rel_iff' {C D} :=
+    incidenceClosedTransportEquiv_le_iff inc inc' vertexEquiv facetEquiv hinc C D
 
 /-- Concept duality reverses the face order. -/
 theorem incidenceClosedDual_le_iff (inc : V → F → Prop)
@@ -247,6 +293,15 @@ theorem incidenceClosedDual_le_iff (inc : V → F → Prop)
     exact h hmodelD facet hfacet
   · intro h vertex hmodelD facet hfacetC
     exact hmodelD facet (h hfacetC)
+
+/-- Formal-concept duality is an order isomorphism from the order dual of the
+closed-set face lattice to the face lattice of the transposed incidence
+relation. -/
+def incidenceClosedDualOrderIso (inc : V → F → Prop) :
+    OrderDual (IncidenceClosedSet inc) ≃o
+      IncidenceClosedSet (dualIncidence inc) where
+  toEquiv := incidenceClosedDualEquiv inc
+  map_rel_iff' {C D} := incidenceClosedDual_le_iff inc C D
 
 /-- Close an arbitrary set of facets to obtain a closed-set face label. -/
 def incidenceClosedHull (inc : V → F → Prop) (T : Set F) :
