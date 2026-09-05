@@ -60,28 +60,6 @@ theorem hansenJoinFaceEquiv_distinguished_iff
     exact ⟨distinguishedJoinFacetPair A B, hpair,
       joinFacetLabel_distinguishedJoinFacetPair A B⟩
 
-theorem joinRootedPos_isRootedPos
-    (A : SimpleGraph V) (B : SimpleGraph W)
-    (F : RootedPos A) (K : RootedPos B) :
-    (joinRootedPos A B F K).IsRootedPos := by
-  unfold joinRootedPos
-  apply hansenJoinFaceEquiv_rootedPos_of_sign_neg
-  · change (sameSignFacetProduct
-      (signA := fun f : HansenFacetLabel A ↦ f.1)
-      (signB := fun f : HansenFacetLabel B ↦ f.1)
-      (F.1 : Set _) (K.1 : Set _)).Nonempty
-    rcases F.2.carrier_nonempty with ⟨facetF, hfacetF⟩
-    rcases K.2.carrier_nonempty with ⟨facetK, hfacetK⟩
-    have hsign : facetF.1 = facetK.1 := by
-      rw [F.2.facet_sign hfacetF, K.2.facet_sign hfacetK]
-    exact ⟨⟨(facetF, facetK), hsign⟩, ⟨hfacetF, hfacetK⟩⟩
-  · intro facet hfacet
-    change facet ∈ sameSignFacetProduct
-      (signA := fun f : HansenFacetLabel A ↦ f.1)
-      (signB := fun f : HansenFacetLabel B ↦ f.1)
-      (F.1 : Set _) (K.1 : Set _) at hfacet
-    exact F.2.facet_sign hfacet.1
-
 theorem joinRootedPos_distinguished_iff
     (A : SimpleGraph V) (B : SimpleGraph W)
     (F : RootedPos A) (K : RootedPos B) :
@@ -91,45 +69,6 @@ theorem joinRootedPos_distinguished_iff
   unfold joinRootedPos
   rw [hansenJoinFaceEquiv_distinguished_iff]
   rfl
-
-theorem joinRootedNeg_isRootedNeg
-    (A : SimpleGraph V) (B : SimpleGraph W)
-    (F : RootedNeg A) (K : RootedNeg B) :
-    (joinRootedNeg A B F K).IsRootedNeg := by
-  unfold joinRootedNeg
-  apply hansenJoinFaceEquiv_rootedNeg_of_sign_pos
-  · change (sameSignFacetProduct
-      (signA := fun f : HansenFacetLabel A ↦ f.1)
-      (signB := fun f : HansenFacetLabel B ↦ f.1)
-      (F.1 : Set _) (K.1 : Set _)).Nonempty
-    rcases F.2.carrier_nonempty with ⟨facetF, hfacetF⟩
-    rcases K.2.carrier_nonempty with ⟨facetK, hfacetK⟩
-    have hsign : facetF.1 = facetK.1 := by
-      rw [F.2.facet_sign hfacetF, K.2.facet_sign hfacetK]
-    exact ⟨⟨(facetF, facetK), hsign⟩, ⟨hfacetF, hfacetK⟩⟩
-  · intro facet hfacet
-    change facet ∈ sameSignFacetProduct
-      (signA := fun f : HansenFacetLabel A ↦ f.1)
-      (signB := fun f : HansenFacetLabel B ↦ f.1)
-      (F.1 : Set _) (K.1 : Set _) at hfacet
-    exact F.2.facet_sign hfacet.1
-
-theorem joinNeutral_isNeutralOrEmpty
-    (A : SimpleGraph V) (B : SimpleGraph W)
-    (F : NeutralOrEmpty A) (K : NeutralOrEmpty B) :
-    (joinNeutral A B F K).IsNeutralOrEmpty := by
-  rcases F.2.exists_neg_facet with ⟨negF, hnegF, hnegSignF⟩
-  rcases K.2.exists_neg_facet with ⟨negK, hnegK, hnegSignK⟩
-  rcases F.2.exists_pos_facet with ⟨posF, hposF, hposSignF⟩
-  rcases K.2.exists_pos_facet with ⟨posK, hposK, hposSignK⟩
-  unfold joinNeutral
-  apply hansenJoinFaceEquiv_neutral_of_both_signs A B _
-    ⟨(negF, negK), hnegSignF.trans hnegSignK.symm⟩
-    ⟨(posF, posK), hposSignF.trans hposSignK.symm⟩
-  · exact ⟨hnegF, hnegK⟩
-  · exact hnegSignF
-  · exact ⟨hposF, hposK⟩
-  · exact hposSignF
 
 theorem joinNeutral_distinguished_iff
     (A : SimpleGraph V) (B : SimpleGraph W)
@@ -265,73 +204,6 @@ noncomputable instance instFintypeRootedNeg (G : SimpleGraph V) :
 
 noncomputable instance instFintypeNeutralOrEmpty (G : SimpleGraph V) :
     Fintype (NeutralOrEmpty G) := Fintype.ofFinite _
-
-/-- Positive-rooted faces of a graph join are exactly pairs of positive-
-rooted factor faces. -/
-noncomputable def joinRootedPosEquiv
-    (A : SimpleGraph V) (B : SimpleGraph W) :
-    RootedPos A × RootedPos B ≃ RootedPos (A ⊗g B) := by
-  let forward : RootedPos A × RootedPos B → RootedPos (A ⊗g B) :=
-    fun pair ↦ ⟨joinRootedPos A B pair.1 pair.2,
-      joinRootedPos_isRootedPos A B pair.1 pair.2⟩
-  apply Equiv.ofBijective forward
-  constructor
-  · intro x y h
-    apply joinRootedPos_pair_injective A B
-    exact congrArg Subtype.val h
-  · rintro ⟨F, hF⟩
-    rcases joinFaceCodeToFace_surjective A B F with ⟨code, hcode⟩
-    rcases code with unit | code
-    · exfalso
-      apply hF.2
-      rw [← hcode]
-      exact containsVertex_top (A ⊗g B)
-        (emptyHansenVertex (A ⊗g B) HansenSign.neg)
-    · rcases code with pair | code
-      · exact ⟨pair, Subtype.ext hcode⟩
-      · rcases code with pair | pair
-        · have hneg := joinRootedNeg_isRootedNeg A B pair.1 pair.2
-          change joinRootedNeg A B pair.1 pair.2 = F at hcode
-          rw [hcode] at hneg
-          exact False.elim (hF.2 hneg.1)
-        · have hneutral := joinNeutral_isNeutralOrEmpty A B pair.1 pair.2
-          change joinNeutral A B pair.1 pair.2 = F at hcode
-          rw [hcode] at hneutral
-          exact False.elim (hneutral.1 hF.1)
-
-/-- Neutral-or-empty faces of a graph join are exactly pairs of such factor
-faces. -/
-noncomputable def joinNeutralEquiv
-    (A : SimpleGraph V) (B : SimpleGraph W) :
-    NeutralOrEmpty A × NeutralOrEmpty B ≃ NeutralOrEmpty (A ⊗g B) := by
-  let forward : NeutralOrEmpty A × NeutralOrEmpty B →
-      NeutralOrEmpty (A ⊗g B) :=
-    fun pair ↦ ⟨joinNeutral A B pair.1 pair.2,
-      joinNeutral_isNeutralOrEmpty A B pair.1 pair.2⟩
-  apply Equiv.ofBijective forward
-  constructor
-  · intro x y h
-    apply joinNeutral_pair_injective A B
-    exact congrArg Subtype.val h
-  · rintro ⟨F, hF⟩
-    rcases joinFaceCodeToFace_surjective A B F with ⟨code, hcode⟩
-    rcases code with unit | code
-    · exfalso
-      apply hF.1
-      rw [← hcode]
-      exact containsVertex_top (A ⊗g B)
-        (emptyHansenVertex (A ⊗g B) HansenSign.pos)
-    · rcases code with pair | code
-      · have hpos := joinRootedPos_isRootedPos A B pair.1 pair.2
-        change joinRootedPos A B pair.1 pair.2 = F at hcode
-        rw [hcode] at hpos
-        exact False.elim (hF.1 hpos.1)
-      · rcases code with pair | pair
-        · have hneg := joinRootedNeg_isRootedNeg A B pair.1 pair.2
-          change joinRootedNeg A B pair.1 pair.2 = F at hcode
-          rw [hcode] at hneg
-          exact False.elim (hF.2 hneg.1)
-        · exact ⟨pair, Subtype.ext hcode⟩
 
 /-- Faces in the positive apex--distinguished-facet corner interval. -/
 abbrev CornerFace (G : SimpleGraph V) :=
