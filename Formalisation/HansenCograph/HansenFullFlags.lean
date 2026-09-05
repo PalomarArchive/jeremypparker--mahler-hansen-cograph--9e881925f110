@@ -111,6 +111,39 @@ noncomputable def finsetFlagEquiv (P : Type u) [PartialOrder P]
 
 end FlagBasics
 
+namespace Flag
+
+/-- Two members of a maximal chain with no chain member strictly between
+them form a cover in the ambient partial order. -/
+theorem covBy_of_mem_of_mem_of_no_between {P : Type u} [PartialOrder P]
+    (s : Flag P) {a b : P} (ha : a ∈ s) (hb : b ∈ s) (hab : a < b)
+    (hno : ∀ c, c ∈ s → a < c → c < b → False) :
+    a ⋖ b := by
+  apply covBy_of_eq_or_eq hab
+  intro c hac hcb
+  by_cases hca : c = a
+  · exact Or.inl hca
+  by_cases hcb' : c = b
+  · exact Or.inr hcb'
+  have hac' : a < c := lt_of_le_of_ne hac (Ne.symm hca)
+  have hcb'' : c < b := lt_of_le_of_ne hcb hcb'
+  have hc : c ∈ s := (Flag.mem_iff_forall_le_or_ge).2 (by
+    intro d hd
+    rcases s.le_or_le ha hd with had | hda
+    · rcases s.le_or_le hb hd with hbd | hdb
+      · exact Or.inl (hcb.trans hbd)
+      · by_cases hda' : d = a
+        · exact Or.inr (hda' ▸ hac)
+        by_cases hdb' : d = b
+        · exact Or.inl (hdb' ▸ hcb)
+        exact False.elim (hno d hd
+          (lt_of_le_of_ne had (Ne.symm hda'))
+          (lt_of_le_of_ne hdb hdb'))
+    · exact Or.inr (hda.trans hac))
+  exact False.elim (hno c hc hac' hcb'')
+
+end Flag
+
 section HansenFlags
 
 variable {V : Type u} {W : Type v}

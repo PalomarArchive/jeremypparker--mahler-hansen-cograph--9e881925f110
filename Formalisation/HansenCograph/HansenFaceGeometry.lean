@@ -278,6 +278,24 @@ def top (G : SimpleGraph V) : HansenCombinatorialFace G :=
 def bottom (G : SimpleGraph V) : HansenCombinatorialFace G :=
   ⟨Set.univ, incidenceClosure_univ_eq_univ G⟩
 
+/-- The whole-polytope face is the greatest intrinsic Hansen face. -/
+instance instOrderTopHansenCombinatorialFace (G : SimpleGraph V) :
+    OrderTop (HansenCombinatorialFace G) where
+  top := top G
+  le_top F := by
+    change (∅ : Set (HansenFacetLabel G)) ⊆
+      (F : Set (HansenFacetLabel G))
+    exact Set.empty_subset _
+
+/-- The empty face is the least intrinsic Hansen face. -/
+instance instOrderBotHansenCombinatorialFace (G : SimpleGraph V) :
+    OrderBot (HansenCombinatorialFace G) where
+  bot := bottom G
+  bot_le F := by
+    change (F : Set (HansenFacetLabel G)) ⊆
+      (Set.univ : Set (HansenFacetLabel G))
+    exact Set.subset_univ _
+
 /-- A finite enumeration of the containing facet labels of a closed face. -/
 noncomputable def facetFinset {G : SimpleGraph V}
     (F : HansenCombinatorialFace G) : Finset (HansenFacetLabel G) :=

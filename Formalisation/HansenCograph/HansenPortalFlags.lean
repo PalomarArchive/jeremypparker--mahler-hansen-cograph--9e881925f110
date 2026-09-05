@@ -238,6 +238,153 @@ theorem signedPortalFlagToFlag_injective (G : SimpleGraph V) :
   · exact False.elim (positivePortalFlag_ne_negativePortalFlag y x h.symm)
   · exact congrArg Sum.inr (negativePortalFlagToFlag_injective G h)
 
+/-- Every Hansen full flag contains a proper apex-rooted face. -/
+theorem Flag.exists_rooted_face
+    (s : Flag (HansenCombinatorialFace G)) :
+    (∃ F : RootedPos G, F.1 ∈ s) ∨
+      (∃ F : RootedNeg G, F.1 ∈ s) := by
+  classical
+  let proper : Set (HansenCombinatorialFace G) :=
+    {F | F ∈ s ∧ F ≠ ⊤}
+  have hbotne : (⊥ : HansenCombinatorialFace G) ≠ ⊤ := by
+    intro h
+    have hfacet : emptyHansenFacet G HansenSign.pos ∈
+        ((⊥ : HansenCombinatorialFace G) :
+          Set (HansenFacetLabel G)) := by
+      change _ ∈ (Set.univ : Set (HansenFacetLabel G))
+      exact Set.mem_univ _
+    rw [h] at hfacet
+    exact hfacet
+  have hproper : proper.Nonempty :=
+    ⟨⊥, Flag.bot_mem s, hbotne⟩
+  obtain ⟨E, hE⟩ := (Set.toFinite proper).exists_maximal hproper
+  rcases strata_cases G E with htop | hpos | hneg | hneutral
+  · exact False.elim (hE.1.2 htop)
+  · exact Or.inl ⟨⟨E, hpos⟩, hE.1.1⟩
+  · exact Or.inr ⟨⟨E, hneg⟩, hE.1.1⟩
+  · let Eneutral : NeutralOrEmpty G := ⟨E, hneutral⟩
+    let R : RootedPos G := positiveRootExtension Eneutral
+    have hER : E < R.1 := lt_positiveRootExtension Eneutral
+    have hR : R.1 ∈ s := (Flag.mem_iff_forall_le_or_ge).2 (by
+      intro C hC
+      rcases s.le_or_le hE.1.1 hC with hEC | hCE
+      · by_cases hCtop : C = ⊤
+        · exact Or.inl (hCtop ▸ le_top)
+        · exact Or.inr ((hE.2 ⟨hC, hCtop⟩ hEC).trans hER.le)
+      · exact Or.inr (hCE.trans hER.le))
+    have hRE : R.1 ≤ E := hE.2 ⟨hR, R.2.ne_top⟩ hER.le
+    exact False.elim (hER.2 hRE)
+
+/-- A full flag containing a positive-rooted face crosses a unique positive
+portal on its way out of the neutral stratum. -/
+theorem Flag.exists_positive_portal_of_rootedPos
+    (s : Flag (HansenCombinatorialFace G))
+    (F : RootedPos G) (hF : F.1 ∈ s) :
+    ∃ p : HansenPortal G, p.1.1.1 ∈ s ∧ p.1.2.1 ∈ s := by
+  classical
+  let neutral : Set (HansenCombinatorialFace G) :=
+    {E | E ∈ s ∧ E.IsNeutralOrEmpty}
+  have hneutral : neutral.Nonempty :=
+    ⟨⊥, Flag.bot_mem s, bottom_isNeutralOrEmpty G⟩
+  obtain ⟨E, hE⟩ := (Set.toFinite neutral).exists_maximal hneutral
+  have hEF : E < F.1 := by
+    rcases s.le_or_le hE.1.1 hF with hEF | hFE
+    · exact lt_of_le_of_ne hEF (by
+        intro h
+        exact F.2.not_isNeutralOrEmpty (h ▸ hE.1.2))
+    · exact False.elim (hE.1.2.1 (F.2.1.mono hFE))
+  let above : Set (HansenCombinatorialFace G) :=
+    {X | X ∈ s ∧ E < X}
+  have habove : above.Nonempty := ⟨F.1, hF, hEF⟩
+  obtain ⟨X, hX⟩ := (Set.toFinite above).exists_minimal habove
+  have hEXcover : E ⋖ X := Flag.covBy_of_mem_of_mem_of_no_between
+    s hE.1.1 hX.1.1 hX.1.2 (by
+      intro C hC hEC hCX
+      exact hCX.2 (hX.2 ⟨hC, hEC⟩ hCX.le))
+  have hXpos : X.IsRootedPos := by
+    have hXF : X ≤ F.1 := by
+      rcases s.le_or_le hX.1.1 hF with hXF | hFX
+      · exact hXF
+      · exact hX.2 ⟨hF, hEF⟩ hFX
+    rcases F.2.lower_strata hXF with hpos | hneutralX
+    · exact hpos
+    · have hXE : X ≤ E := hE.2 ⟨hX.1.1, hneutralX⟩ hX.1.2.le
+      exact False.elim (hX.1.2.2 hXE)
+  exact ⟨⟨(⟨E, hE.1.2⟩, ⟨X, hXpos⟩), hEXcover⟩,
+    hE.1.1, hX.1.1⟩
+
+/-- By central symmetry, a full flag containing a negative-rooted face
+crosses a negative portal. -/
+theorem Flag.exists_negative_portal_of_rootedNeg
+    (s : Flag (HansenCombinatorialFace G))
+    (F : RootedNeg G) (hF : F.1 ∈ s) :
+    ∃ p : HansenNegativePortal G, p.1.1.1 ∈ s ∧ p.1.2.1 ∈ s := by
+  classical
+  let s' := hansenCentralFlagEquiv G s
+  let F' : RootedPos G :=
+    ⟨hansenCentralFaceOrderIso G F.1,
+      centralFace_rootedNeg_to_rootedPos F.2⟩
+  have hF' : F'.1 ∈ s' := ⟨F.1, hF, rfl⟩
+  obtain ⟨p, hpE, hpF⟩ :=
+    HansenCograph.HansenCombinatorialFace.Flag.exists_positive_portal_of_rootedPos
+      s' F' hF'
+  let marked : HansenPortalFlag G := ⟨(p, s'), hpE, hpF⟩
+  let negMarked : HansenNegativePortalFlag G :=
+    hansenCentralPortalFlagEquiv G marked
+  have hflag : negMarked.1.2 = s := by
+    change hansenCentralFlagEquiv G (hansenCentralFlagEquiv G s) = s
+    exact (hansenCentralFlagEquiv G).left_inv s
+  exact ⟨negMarked.1.1, hflag ▸ negMarked.2.1, hflag ▸ negMarked.2.2⟩
+
+/-- Every Hansen full flag crosses exactly one portal, of one of the two
+apex signs. -/
+theorem Flag.exists_signed_portal
+    (s : Flag (HansenCombinatorialFace G)) :
+    (∃ p : HansenPortal G, p.1.1.1 ∈ s ∧ p.1.2.1 ∈ s) ∨
+      (∃ p : HansenNegativePortal G,
+        p.1.1.1 ∈ s ∧ p.1.2.1 ∈ s) := by
+  rcases HansenCograph.HansenCombinatorialFace.Flag.exists_rooted_face s with
+    ⟨F, hF⟩ | ⟨F, hF⟩
+  · exact Or.inl
+      (HansenCograph.HansenCombinatorialFace.Flag.exists_positive_portal_of_rootedPos
+        s F hF)
+  · exact Or.inr
+      (HansenCograph.HansenCombinatorialFace.Flag.exists_negative_portal_of_rootedNeg
+        s F hF)
+
+/-- Forgetting the unique signed portal is onto the full flags. -/
+theorem signedPortalFlagToFlag_surjective (G : SimpleGraph V) :
+    Function.Surjective (signedPortalFlagToFlag G) := by
+  intro s
+  rcases HansenCograph.HansenCombinatorialFace.Flag.exists_signed_portal s with
+    ⟨p, hpE, hpF⟩ | ⟨p, hpE, hpF⟩
+  · exact ⟨Sum.inl ⟨(p, s), hpE, hpF⟩, rfl⟩
+  · exact ⟨Sum.inr ⟨(p, s), hpE, hpF⟩, rfl⟩
+
+/-- Marking a Hansen full flag by its signed portal is an exact
+reparametrisation. -/
+noncomputable def signedPortalFlagEquiv (G : SimpleGraph V) :
+    HansenPortalFlag G ⊕ HansenNegativePortalFlag G ≃
+      Flag (HansenCombinatorialFace G) :=
+  Equiv.ofBijective (signedPortalFlagToFlag G)
+    ⟨signedPortalFlagToFlag_injective G,
+      signedPortalFlagToFlag_surjective G⟩
+
+/-- Exactly half of the Hansen full flags cross the positive portal
+boundary; the other half are their centrally symmetric negatives. -/
+theorem hansenFullFlagCount_eq_two_mul_positivePortalFlagCount
+    (G : SimpleGraph V) :
+    hansenFullFlagCount G = 2 * hansenPositivePortalFlagCount G := by
+  change Fintype.card (Flag (HansenCombinatorialFace G)) =
+    2 * Fintype.card (HansenPortalFlag G)
+  have hcard := Fintype.card_congr (signedPortalFlagEquiv G)
+  rw [Fintype.card_sum] at hcard
+  have heq : Fintype.card (HansenNegativePortalFlag G) =
+      Fintype.card (HansenPortalFlag G) :=
+    (Fintype.card_congr (hansenCentralPortalFlagEquiv G)).symm
+  rw [heq] at hcard
+  omega
+
 /-- Positive and negative portal-marked flags give two disjoint copies inside
 the full flag set. -/
 theorem two_mul_hansenPositivePortalFlagCount_le_fullFlagCount
