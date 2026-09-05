@@ -17,5 +17,10 @@ open HansenCograph
 #print axioms HansenCombinatorialFace.joinNeutralEquiv
 #print axioms HansenCombinatorialFace.joinCornerEquiv
 #print axioms HansenCombinatorialFace.joinNeutralDistinguishedEquiv
+#print axioms HansenCombinatorialFace.distinguishedStrataEquiv
+#print axioms HansenCombinatorialFace.rootedDistinguishedEquiv
+#print axioms HansenCombinatorialFace.cornerComplEquiv
+#print axioms HansenCombinatorialFace.rootedFaceCount_compl_int
 #print axioms HansenCombinatorialFace.hansenPointedFaceState_s
 #print axioms HansenCombinatorialFace.hansenPointedFaceState_join
+#print axioms HansenCombinatorialFace.hansenPointedFaceState_compl

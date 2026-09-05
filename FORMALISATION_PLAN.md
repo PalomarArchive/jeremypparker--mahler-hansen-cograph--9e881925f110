@@ -147,8 +147,11 @@ total, and derives its exact graph-join cardinal formula.  It also realizes
 the distinguished-facet corner and neutral strata, proves their exact product
 equivalences under graph join, and packages all six resulting cardinalities
 as a concrete `PointedFaceState` satisfying the exact abstract join equation.
-The remaining `3^d` bridge work is complement polarity, the singleton state,
-and transport through cotree evaluation.
+It now also proves that polarity sends rooted faces to nonempty distinguished-
+facet faces, that the corner interval is self-dual, and that graph complement
+is exactly `PointedFaceState.dual` on all six concrete coordinates.  The
+remaining `3^d` bridge work is the singleton state and transport through
+cotree evaluation.
 
 `CographThreeDState.lean` now proves the previously missing two-orientation
 state algebra: complement duality, exact union, the full four-case

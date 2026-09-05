@@ -342,12 +342,332 @@ empty face is included, making this stratum multiplicative under joins. -/
 abbrev NeutralDistinguishedOrEmpty (G : SimpleGraph V) :=
   {F : NeutralOrEmpty G // F.1.IsInPositiveDistinguishedFacet}
 
+/-- All faces contained in the positive distinguished facet, including the
+empty face. -/
+abbrev DistinguishedFace (G : SimpleGraph V) :=
+  {F : HansenCombinatorialFace G // F.IsInPositiveDistinguishedFacet}
+
+/-- Nonempty faces contained in the positive distinguished facet. -/
+abbrev DistinguishedNonemptyFace (G : SimpleGraph V) :=
+  {F : DistinguishedFace G // F.1 ≠ bottom G}
+
 noncomputable instance instFintypeCornerFace (G : SimpleGraph V) :
     Fintype (CornerFace G) := Fintype.ofFinite _
 
 noncomputable instance instFintypeNeutralDistinguishedOrEmpty
     (G : SimpleGraph V) : Fintype (NeutralDistinguishedOrEmpty G) :=
   Fintype.ofFinite _
+
+noncomputable instance instFintypeDistinguishedFace (G : SimpleGraph V) :
+    Fintype (DistinguishedFace G) := Fintype.ofFinite _
+
+noncomputable instance instFintypeDistinguishedNonemptyFace
+    (G : SimpleGraph V) : Fintype (DistinguishedNonemptyFace G) :=
+  Fintype.ofFinite _
+
+theorem bottom_isNeutralOrEmpty (G : SimpleGraph V) :
+    (bottom G).IsNeutralOrEmpty := by
+  constructor <;> intro hcontains
+  · exact emptyHansenVertex_not_incident_same_sign G HansenSign.pos
+      (hcontains (emptyHansenFacet G HansenSign.pos)
+        (by change _ ∈ (Set.univ : Set (HansenFacetLabel G)); exact Set.mem_univ _))
+  · exact emptyHansenVertex_not_incident_same_sign G HansenSign.neg
+      (hcontains (emptyHansenFacet G HansenSign.neg)
+        (by change _ ∈ (Set.univ : Set (HansenFacetLabel G)); exact Set.mem_univ _))
+
+@[simp] theorem bottom_isInPositiveDistinguishedFacet (G : SimpleGraph V) :
+    (bottom G).IsInPositiveDistinguishedFacet := by
+  change positiveDistinguishedFacet G ∈ (Set.univ : Set (HansenFacetLabel G))
+  exact Set.mem_univ _
+
+/-- Forget the rooted/neutral tag inside the distinguished facet. -/
+def distinguishedStrataToFace (G : SimpleGraph V) :
+    CornerFace G ⊕ NeutralDistinguishedOrEmpty G → DistinguishedFace G
+  | .inl F => ⟨F.1.1, F.2⟩
+  | .inr F => ⟨F.1.1, F.2⟩
+
+theorem distinguishedStrataToFace_injective (G : SimpleGraph V) :
+    Function.Injective (distinguishedStrataToFace G) := by
+  intro x y h
+  rcases x with x | x <;> rcases y with y | y
+  · exact congrArg Sum.inl (Subtype.ext (Subtype.ext
+      (congrArg (fun z : DistinguishedFace G ↦ z.1) h)))
+  · exfalso
+    have hface := congrArg (fun z : DistinguishedFace G ↦ z.1) h
+    change x.1.1 = y.1.1 at hface
+    apply y.1.2.1
+    rw [← hface]
+    exact x.1.2.1
+  · exfalso
+    have hface := congrArg (fun z : DistinguishedFace G ↦ z.1) h
+    change x.1.1 = y.1.1 at hface
+    apply x.1.2.1
+    rw [hface]
+    exact y.1.2.1
+  · exact congrArg Sum.inr (Subtype.ext (Subtype.ext
+      (congrArg (fun z : DistinguishedFace G ↦ z.1) h)))
+
+theorem distinguishedStrataToFace_surjective (G : SimpleGraph V) :
+    Function.Surjective (distinguishedStrataToFace G) := by
+  rintro ⟨F, hdist⟩
+  rcases strata_cases G F with htop | hpos | hneg | hneutral
+  · subst F
+    change positiveDistinguishedFacet G ∈ (∅ : Set (HansenFacetLabel G)) at hdist
+    exact hdist.elim
+  · exact ⟨Sum.inl ⟨⟨F, hpos⟩, hdist⟩, rfl⟩
+  · have hsign := hneg.facet_sign hdist
+    simp [positiveDistinguishedFacet, emptyHansenFacet] at hsign
+  · exact ⟨Sum.inr ⟨⟨F, hneutral⟩, hdist⟩, rfl⟩
+
+noncomputable def distinguishedStrataEquiv (G : SimpleGraph V) :
+    CornerFace G ⊕ NeutralDistinguishedOrEmpty G ≃ DistinguishedFace G :=
+  Equiv.ofBijective (distinguishedStrataToFace G)
+    ⟨distinguishedStrataToFace_injective G,
+      distinguishedStrataToFace_surjective G⟩
+
+/-- Split off the unique empty face from the distinguished-face interval. -/
+def distinguishedEmptyOrNonemptyToFace (G : SimpleGraph V) :
+    PUnit.{1} ⊕ DistinguishedNonemptyFace G → DistinguishedFace G
+  | .inl _ => ⟨bottom G, bottom_isInPositiveDistinguishedFacet G⟩
+  | .inr F => F.1
+
+theorem distinguishedEmptyOrNonemptyToFace_bijective (G : SimpleGraph V) :
+    Function.Bijective (distinguishedEmptyOrNonemptyToFace G) := by
+  constructor
+  · intro x y h
+    rcases x with x | x <;> rcases y with y | y
+    · rfl
+    · exfalso
+      apply y.2
+      exact congrArg (fun z : DistinguishedFace G ↦ z.1) h |>.symm
+    · exfalso
+      apply x.2
+      exact congrArg (fun z : DistinguishedFace G ↦ z.1) h
+    · exact congrArg Sum.inr (Subtype.ext h)
+  · intro F
+    by_cases hbottom : F.1 = bottom G
+    · exact ⟨Sum.inl PUnit.unit, Subtype.ext hbottom.symm⟩
+    · exact ⟨Sum.inr ⟨F, hbottom⟩, rfl⟩
+
+noncomputable def distinguishedEmptyOrNonemptyEquiv (G : SimpleGraph V) :
+    PUnit.{1} ⊕ DistinguishedNonemptyFace G ≃ DistinguishedFace G :=
+  Equiv.ofBijective (distinguishedEmptyOrNonemptyToFace G)
+    (distinguishedEmptyOrNonemptyToFace_bijective G)
+
+/-- A vertex of `G` becomes the corresponding containing facet of the dual
+face for `Gᶜ`. -/
+theorem hansenFaceDualEquiv_facet_mem
+    (G : SimpleGraph V) (F : HansenCombinatorialFace G)
+    (vertex : HansenVertexLabel G) :
+    vertexComplFacetEquiv G vertex ∈
+        ((hansenFaceDualEquiv G F : HansenCombinatorialFace Gᶜ) :
+          Set (HansenFacetLabel Gᶜ)) ↔
+      F.ContainsVertex vertex := by
+  change vertexComplFacetEquiv G vertex ∈
+      vertexComplFacetEquiv G ''
+        incidenceModels (hansenLabelIncidence G) F ↔ _
+  simp [ContainsVertex]
+
+/-- A containing facet of `G` becomes the corresponding vertex contained in
+the dual face for `Gᶜ`. -/
+theorem hansenFaceDualEquiv_contains_facet
+    (G : SimpleGraph V) (F : HansenCombinatorialFace G)
+    (facet : HansenFacetLabel G) :
+    (hansenFaceDualEquiv G F).ContainsVertex
+        (facetComplVertexEquiv G facet) ↔ facet ∈ (F : Set _) := by
+  have h := incidenceClosedTransportSurjEquiv_models
+    (dualIncidence (hansenLabelIncidence G))
+    (hansenLabelIncidence Gᶜ)
+    (facetComplVertexEquiv G) (vertexComplFacetEquiv G)
+    (facetComplVertexEquiv G).surjective
+    (fun f v ↦ hansenLabelIncidence_compl_transpose G v f)
+    (incidenceClosedDual (hansenLabelIncidence G) F) facet
+  change (hansenFaceDualEquiv G F).ContainsVertex
+      (facetComplVertexEquiv G facet) ↔
+    facet ∈ incidenceClosure (hansenLabelIncidence G) F at h
+  have hclosed : incidenceClosure (hansenLabelIncidence G) (F : Set _) =
+      (F : Set _) := F.isClosed
+  rw [hclosed] at h
+  exact h
+
+theorem hansenFaceDualEquiv_symm_contains
+    (G : SimpleGraph V) (F : HansenCombinatorialFace Gᶜ)
+    (vertex : HansenVertexLabel G) :
+    ((hansenFaceDualEquiv G).symm F).ContainsVertex vertex ↔
+      vertexComplFacetEquiv G vertex ∈ (F : Set _) := by
+  rw [← hansenFaceDualEquiv_facet_mem G
+    ((hansenFaceDualEquiv G).symm F) vertex]
+  simp
+
+theorem hansenCentralFaceEquiv_facet_mem
+    (G : SimpleGraph V) (F : HansenCombinatorialFace G)
+    (facet : HansenFacetLabel G) :
+    facetSignFlipEquiv G facet ∈
+        ((hansenCentralFaceEquiv G F : HansenCombinatorialFace G) : Set _) ↔
+      facet ∈ (F : Set _) := by
+  change facetSignFlipEquiv G facet ∈ facetSignFlipEquiv G '' (F : Set _) ↔ _
+  simp
+
+theorem hansenFaceDualEquiv_top (G : SimpleGraph V) :
+    hansenFaceDualEquiv G (top G) = bottom Gᶜ := by
+  have hinv : (hansenFaceDualEquiv G).symm (bottom Gᶜ) = top G := by
+    apply (eq_top_iff_contains_both G _).mpr
+    constructor
+    · rw [hansenFaceDualEquiv_symm_contains]
+      change vertexComplFacetEquiv G (emptyHansenVertex G HansenSign.pos) ∈
+        (Set.univ : Set (HansenFacetLabel Gᶜ))
+      exact Set.mem_univ _
+    · rw [hansenFaceDualEquiv_symm_contains]
+      change vertexComplFacetEquiv G (emptyHansenVertex G HansenSign.neg) ∈
+        (Set.univ : Set (HansenFacetLabel Gᶜ))
+      exact Set.mem_univ _
+  apply (hansenFaceDualEquiv G).symm.injective
+  simpa [hinv]
+
+/-- Central symmetry followed by Hansen polarity sends positive-rooted faces
+of `G` bijectively to the nonempty faces of the positive distinguished facet
+of `Gᶜ`. -/
+noncomputable def rootedDistinguishedEquiv (G : SimpleGraph V) :
+    RootedPos G ≃ DistinguishedNonemptyFace Gᶜ where
+  toFun F := by
+    let C := hansenCentralFaceEquiv G F.1
+    let D := hansenFaceDualEquiv G C
+    have hC : C.IsRootedNeg := centralFace_rootedPos_to_rootedNeg F.2
+    refine ⟨⟨D, ?_⟩, ?_⟩
+    · have h := (hansenFaceDualEquiv_facet_mem G C
+        (emptyHansenVertex G HansenSign.neg)).mpr hC.1
+      simpa [D, IsInPositiveDistinguishedFacet, positiveDistinguishedFacet,
+        vertexComplFacetEquiv,
+        emptyHansenVertex, emptyHansenFacet] using h
+    · intro hbottom
+      change D = bottom Gᶜ at hbottom
+      have hmem : vertexComplFacetEquiv G
+          (emptyHansenVertex G HansenSign.pos) ∈ (D : Set _) := by
+        rw [hbottom]
+        change _ ∈ (Set.univ : Set (HansenFacetLabel Gᶜ))
+        exact Set.mem_univ _
+      exact hC.2 ((hansenFaceDualEquiv_facet_mem G C
+        (emptyHansenVertex G HansenSign.pos)).mp hmem)
+  invFun F := by
+    let K := (hansenFaceDualEquiv G).symm F.1.1
+    have hneg : K.ContainsVertex (emptyHansenVertex G HansenSign.neg) := by
+      rw [hansenFaceDualEquiv_symm_contains]
+      simpa [IsInPositiveDistinguishedFacet, positiveDistinguishedFacet,
+        vertexComplFacetEquiv,
+        emptyHansenVertex, emptyHansenFacet] using F.1.2
+    have hposNot : ¬K.ContainsVertex (emptyHansenVertex G HansenSign.pos) := by
+      intro hpos
+      have htop : K = top G := (eq_top_iff_contains_both G K).mpr ⟨hpos, hneg⟩
+      apply F.2
+      calc
+        F.1.1 = hansenFaceDualEquiv G K :=
+          (hansenFaceDualEquiv G).apply_symm_apply F.1.1 |>.symm
+        _ = hansenFaceDualEquiv G (top G) := congrArg _ htop
+        _ = bottom Gᶜ := hansenFaceDualEquiv_top G
+    exact ⟨hansenCentralFaceEquiv G K,
+      centralFace_rootedNeg_to_rootedPos ⟨hneg, hposNot⟩⟩
+  left_inv F := by
+    apply Subtype.ext
+    change hansenCentralFaceEquiv G
+      ((hansenFaceDualEquiv G).symm
+        (hansenFaceDualEquiv G (hansenCentralFaceEquiv G F.1))) = F.1
+    rw [(hansenFaceDualEquiv G).symm_apply_apply]
+    exact hansenCentralFaceEquiv_involutive G F.1
+  right_inv F := by
+    apply Subtype.ext
+    apply Subtype.ext
+    change hansenFaceDualEquiv G
+      (hansenCentralFaceEquiv G
+        (hansenCentralFaceEquiv G ((hansenFaceDualEquiv G).symm F.1.1))) = F.1.1
+    rw [hansenCentralFaceEquiv_involutive]
+    exact (hansenFaceDualEquiv G).apply_symm_apply F.1.1
+
+/-- The apex--distinguished-facet corner interval is invariant under graph
+complementation. -/
+noncomputable def cornerComplEquiv (G : SimpleGraph V) :
+    CornerFace G ≃ CornerFace Gᶜ where
+  toFun F := by
+    let C := hansenCentralFaceEquiv G F.1.1
+    let D := hansenFaceDualEquiv G C
+    have hCroot : C.IsRootedNeg := centralFace_rootedPos_to_rootedNeg F.1.2
+    have hDdist : D.IsInPositiveDistinguishedFacet := by
+      have h := (hansenFaceDualEquiv_facet_mem G C
+        (emptyHansenVertex G HansenSign.neg)).mpr hCroot.1
+      simpa [D, IsInPositiveDistinguishedFacet, positiveDistinguishedFacet,
+        vertexComplFacetEquiv, emptyHansenVertex, emptyHansenFacet] using h
+    have hCfacetPos : emptyHansenFacet G HansenSign.pos ∈ (C : Set _) := by
+      have h := (hansenCentralFaceEquiv_facet_mem G F.1.1
+        (emptyHansenFacet G HansenSign.neg)).mpr F.2
+      simpa [C, facetSignFlipEquiv, HansenSign.flipEquiv, HansenSign.flip,
+        emptyHansenFacet] using h
+    have hDpos : D.ContainsVertex (emptyHansenVertex Gᶜ HansenSign.pos) := by
+      have h := (hansenFaceDualEquiv_contains_facet G C
+        (emptyHansenFacet G HansenSign.pos)).mpr hCfacetPos
+      simpa [D, facetComplVertexEquiv, emptyHansenVertex,
+        emptyHansenFacet] using h
+    have hDneg : ¬D.ContainsVertex (emptyHansenVertex Gᶜ HansenSign.neg) := by
+      intro hcontains
+      have h := (hansenFaceDualEquiv_contains_facet G C
+        (emptyHansenFacet G HansenSign.neg)).mp
+        (by simpa [D, facetComplVertexEquiv, emptyHansenVertex,
+            emptyHansenFacet] using hcontains)
+      have hsign := hCroot.facet_sign h
+      simp [emptyHansenFacet] at hsign
+    exact ⟨⟨D, ⟨hDpos, hDneg⟩⟩, hDdist⟩
+  invFun F := by
+    let K := (hansenFaceDualEquiv G).symm F.1.1
+    let E := hansenCentralFaceEquiv G K
+    have hKneg : K.ContainsVertex (emptyHansenVertex G HansenSign.neg) := by
+      rw [hansenFaceDualEquiv_symm_contains]
+      simpa [IsInPositiveDistinguishedFacet, positiveDistinguishedFacet,
+        vertexComplFacetEquiv, emptyHansenVertex, emptyHansenFacet] using F.2
+    have hKposNot : ¬K.ContainsVertex (emptyHansenVertex G HansenSign.pos) := by
+      intro hpos
+      have htop : K = top G := (eq_top_iff_contains_both G K).mpr ⟨hpos, hKneg⟩
+      have hbottom : F.1.1 = bottom Gᶜ := by
+        calc
+          F.1.1 = hansenFaceDualEquiv G K :=
+            (hansenFaceDualEquiv G).apply_symm_apply F.1.1 |>.symm
+          _ = hansenFaceDualEquiv G (top G) := congrArg _ htop
+          _ = bottom Gᶜ := hansenFaceDualEquiv_top G
+      have hroot := F.1.2
+      rw [hbottom] at hroot
+      exact (bottom_isNeutralOrEmpty Gᶜ).1 hroot.1
+    have hEroot : E.IsRootedPos :=
+      centralFace_rootedNeg_to_rootedPos ⟨hKneg, hKposNot⟩
+    have hKfacetPos : emptyHansenFacet G HansenSign.pos ∈ (K : Set _) := by
+      have h := (hansenFaceDualEquiv_contains_facet G K
+        (emptyHansenFacet G HansenSign.pos)).mp
+        (by
+          have hdual : hansenFaceDualEquiv G K = F.1.1 :=
+            (hansenFaceDualEquiv G).apply_symm_apply F.1.1
+          rw [hdual]
+          simpa [facetComplVertexEquiv, emptyHansenVertex,
+            emptyHansenFacet] using F.1.2.1)
+      exact h
+    have hEdist : E.IsInPositiveDistinguishedFacet := by
+      have h := (hansenCentralFaceEquiv_facet_mem G K
+        (emptyHansenFacet G HansenSign.pos)).mpr hKfacetPos
+      simpa [E, IsInPositiveDistinguishedFacet, positiveDistinguishedFacet,
+        facetSignFlipEquiv, HansenSign.flipEquiv, HansenSign.flip,
+        emptyHansenFacet] using h
+    exact ⟨⟨E, hEroot⟩, hEdist⟩
+  left_inv F := by
+    apply Subtype.ext
+    apply Subtype.ext
+    change hansenCentralFaceEquiv G
+      ((hansenFaceDualEquiv G).symm
+        (hansenFaceDualEquiv G (hansenCentralFaceEquiv G F.1.1))) = F.1.1
+    rw [(hansenFaceDualEquiv G).symm_apply_apply]
+    exact hansenCentralFaceEquiv_involutive G F.1.1
+  right_inv F := by
+    apply Subtype.ext
+    apply Subtype.ext
+    change hansenFaceDualEquiv G
+      (hansenCentralFaceEquiv G
+        (hansenCentralFaceEquiv G ((hansenFaceDualEquiv G).symm F.1.1))) = F.1.1
+    rw [hansenCentralFaceEquiv_involutive]
+    exact (hansenFaceDualEquiv G).apply_symm_apply F.1.1
 
 /-- The corner interval of a join is the product of the two factor corner
 intervals. -/
@@ -446,6 +766,52 @@ included. -/
 noncomputable def neutralDistinguishedOrEmptyCount (G : SimpleGraph V) : Nat :=
   Fintype.card (NeutralDistinguishedOrEmpty G)
 
+theorem distinguishedNonemptyFaceCount_eq (G : SimpleGraph V) :
+    Fintype.card (DistinguishedNonemptyFace G) =
+      cornerFaceCount G + neutralDistinguishedOrEmptyCount G - 1 := by
+  have hstrata := Fintype.card_congr (distinguishedStrataEquiv G)
+  have hempty := Fintype.card_congr (distinguishedEmptyOrNonemptyEquiv G)
+  have hstrata' : cornerFaceCount G + neutralDistinguishedOrEmptyCount G =
+      Fintype.card (DistinguishedFace G) := by
+    simpa [cornerFaceCount, neutralDistinguishedOrEmptyCount] using hstrata
+  have hempty' : 1 + Fintype.card (DistinguishedNonemptyFace G) =
+      Fintype.card (DistinguishedFace G) := by
+    simpa using hempty
+  omega
+
+/-- Rooted faces after graph complementation are the nonempty distinguished-
+facet faces before complementation. -/
+theorem rootedFaceCount_compl_add_one (G : SimpleGraph V) :
+    1 + rootedFaceCount Gᶜ =
+      cornerFaceCount G + neutralDistinguishedOrEmptyCount G := by
+  have hroot := Fintype.card_congr (rootedDistinguishedEquiv Gᶜ)
+  have hstrata := Fintype.card_congr (distinguishedStrataEquiv G)
+  have hempty := Fintype.card_congr (distinguishedEmptyOrNonemptyEquiv G)
+  have hroot' : rootedFaceCount Gᶜ =
+      Fintype.card (DistinguishedNonemptyFace G) := by
+    simpa [rootedFaceCount] using hroot
+  have hstrata' : cornerFaceCount G + neutralDistinguishedOrEmptyCount G =
+      Fintype.card (DistinguishedFace G) := by
+    simpa [cornerFaceCount, neutralDistinguishedOrEmptyCount] using hstrata
+  have hempty' : 1 + Fintype.card (DistinguishedNonemptyFace G) =
+      Fintype.card (DistinguishedFace G) := by
+    simpa using hempty
+  omega
+
+theorem rootedFaceCount_compl_int (G : SimpleGraph V) :
+    (rootedFaceCount Gᶜ : ℤ) =
+      (cornerFaceCount G : ℤ) +
+        (neutralDistinguishedOrEmptyCount G : ℤ) - 1 := by
+  have h := congrArg Int.ofNat (rootedFaceCount_compl_add_one G)
+  norm_num at h ⊢
+  omega
+
+/-- The apex--facet corner cardinality is self-dual. -/
+theorem cornerFaceCount_compl (G : SimpleGraph V) :
+    cornerFaceCount Gᶜ = cornerFaceCount G := by
+  simpa [cornerFaceCount] using
+    (Fintype.card_congr (cornerComplEquiv G)).symm
+
 theorem rootedFaceCount_join (A : SimpleGraph V) (B : SimpleGraph W) :
     rootedFaceCount (A ⊗g B) = rootedFaceCount A * rootedFaceCount B := by
   simpa [rootedFaceCount] using Fintype.card_congr (joinRootedPosEquiv A B).symm
@@ -540,6 +906,33 @@ theorem hansenPointedFaceState_join
       rootedFaceCount_join, neutralOrEmptyFaceCount_join,
       cornerFaceCount_join, neutralDistinguishedOrEmptyCount_join] <;>
     ring
+
+/-- Hansen polarity realizes the abstract dual operation on all six concrete
+face-count coordinates. -/
+theorem hansenPointedFaceState_compl (G : SimpleGraph V) :
+    hansenPointedFaceState Gᶜ = (hansenPointedFaceState G).dual := by
+  unfold hansenPointedFaceState PointedFaceState.dual
+  congr 1
+  · calc
+      2 * (rootedFaceCount Gᶜ : ℤ) + (neutralOrEmptyFaceCount Gᶜ : ℤ) =
+          (hansenNonemptyFaceCount Gᶜ : ℤ) := by
+            exact hansenPointedFaceState_s Gᶜ
+      _ = (hansenNonemptyFaceCount G : ℤ) := by
+            rw [hansenNonemptyFaceCount_compl]
+      _ = 2 * (rootedFaceCount G : ℤ) +
+          (neutralOrEmptyFaceCount G : ℤ) := (hansenPointedFaceState_s G).symm
+  · exact rootedFaceCount_compl_int G
+  · simpa using (rootedFaceCount_compl_int Gᶜ).symm
+  · change (cornerFaceCount Gᶜ : ℤ) = (cornerFaceCount G : ℤ)
+    exact_mod_cast cornerFaceCount_compl G
+  · rw [rootedFaceCount_compl_int, cornerFaceCount_compl]
+    ring
+  · have h := rootedFaceCount_compl_int Gᶜ
+    simp only [compl_compl] at h
+    rw [cornerFaceCount_compl] at h
+    change (neutralDistinguishedOrEmptyCount Gᶜ : ℤ) =
+      (rootedFaceCount G : ℤ) - (cornerFaceCount G : ℤ) + 1
+    linarith
 
 end HansenCombinatorialFace
 end HansenCograph
