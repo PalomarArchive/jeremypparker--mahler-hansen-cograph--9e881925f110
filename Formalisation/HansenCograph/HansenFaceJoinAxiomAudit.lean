@@ -26,3 +26,5 @@ open HansenCograph
 #print axioms HansenCombinatorialFace.joinNeutral_le_iff
 #print axioms HansenCombinatorialFace.joinNeutral_le_joinRootedPos_iff
 #print axioms HansenCombinatorialFace.joinPortal_covBy_factors
+#print axioms HansenCombinatorialFace.joinPortal_covBy_of_factors
+#print axioms HansenCombinatorialFace.joinPortal_covBy_iff

@@ -1141,6 +1141,118 @@ theorem joinPortal_covBy_factors
         · exact False.elim
             (joinRootedPos_ne_joinNeutral A B (F, K) (E, Xneutral) heq.symm)
 
+private theorem joinRootedNeg_not_le_joinRootedPos
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (N : RootedNeg A) (M : RootedNeg B)
+    (F : RootedPos A) (K : RootedPos B) :
+    ¬joinRootedNeg A B N M ≤ joinRootedPos A B F K := by
+  intro h
+  change hansenJoinFaceEquiv A B _ ≤ hansenJoinFaceEquiv A B _ at h
+  rw [hansenJoinFaceEquiv_le_iff] at h
+  change sameSignFacetProduct
+      (F.1 : Set (HansenFacetLabel A)) (K.1 : Set (HansenFacetLabel B)) ⊆
+    sameSignFacetProduct
+      (N.1 : Set (HansenFacetLabel A)) (M.1 : Set (HansenFacetLabel B)) at h
+  rcases F.2.carrier_nonempty with ⟨left, hleft⟩
+  rcases K.2.carrier_nonempty with ⟨right, hright⟩
+  have hsign : left.1 = right.1 := by
+    rw [F.2.facet_sign hleft, K.2.facet_sign hright]
+  let facet : SignedJoinFacet
+      (fun f : HansenFacetLabel A ↦ f.1)
+      (fun f : HansenFacetLabel B ↦ f.1) := ⟨(left, right), hsign⟩
+  have hmemPos : facet ∈ sameSignFacetProduct
+      (F.1 : Set (HansenFacetLabel A)) (K.1 : Set (HansenFacetLabel B)) :=
+    ⟨hleft, hright⟩
+  have hmemNeg := h hmemPos
+  have hnegSign := N.2.facet_sign hmemNeg.1
+  have hposSign := F.2.facet_sign hleft
+  rw [hposSign] at hnegSign
+  exact HansenSign.noConfusion hnegSign
+
+/-- Two factor portals produce a neutral-to-positive cover in the Hansen
+graph join. -/
+theorem joinPortal_covBy_of_factors
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (E : NeutralOrEmpty A) (L : NeutralOrEmpty B)
+    (F : RootedPos A) (K : RootedPos B)
+    (hEF : E.1 ⋖ F.1) (hLK : L.1 ⋖ K.1) :
+    joinNeutral A B E L ⋖ joinRootedPos A B F K := by
+  apply covBy_of_eq_or_eq
+  · apply lt_of_le_of_ne
+    · exact (joinNeutral_le_joinRootedPos_iff A B E L F K).mpr
+        ⟨hEF.le, hLK.le⟩
+    · exact (joinRootedPos_ne_joinNeutral A B (F, K) (E, L)).symm
+  · intro X hlower hupper
+    let code := (joinFaceCodeEquiv A B).symm X
+    have hrepr : joinFaceCodeToFace A B code = X :=
+      (joinFaceCodeEquiv A B).apply_symm_apply X
+    rcases code with unit | code
+    · exfalso
+      apply joinRootedPos_ne_top A B (F, K)
+      apply le_antisymm
+      · intro facet hfacet
+        exact hfacet.elim
+      · have htop_eq : top (A ⊗g B) = X := by
+          simpa only [joinFaceCodeToFace] using hrepr
+        rw [htop_eq]
+        exact hupper
+    · rcases code with pair | code
+      · rw [← hrepr] at hlower hupper
+        have hlower' :=
+          (joinNeutral_le_joinRootedPos_iff A B E L pair.1 pair.2).mp hlower
+        have hupper' :=
+          (joinRootedPos_le_iff A B pair.1 F pair.2 K).mp hupper
+        have hleft := hEF.eq_or_eq hlower'.1 hupper'.1
+        have hright := hLK.eq_or_eq hlower'.2 hupper'.2
+        rcases hleft with hleft | hleft
+        · exact False.elim
+            (pair.1.2.not_isNeutralOrEmpty (hleft ▸ E.2))
+        · rcases hright with hright | hright
+          · exact False.elim
+              (pair.2.2.not_isNeutralOrEmpty (hright ▸ L.2))
+          · right
+            have hpairs : pair = (F, K) := by
+              apply Prod.ext
+              · exact Subtype.ext hleft
+              · exact Subtype.ext hright
+            rw [hpairs] at hrepr
+            exact hrepr.symm
+      · rcases code with pair | pair
+        · rw [← hrepr] at hupper
+          exact False.elim
+            (joinRootedNeg_not_le_joinRootedPos A B pair.1 pair.2 F K hupper)
+        · rw [← hrepr] at hlower hupper
+          have hlower' := (joinNeutral_le_iff A B E pair.1 L pair.2).mp hlower
+          have hupper' :=
+            (joinNeutral_le_joinRootedPos_iff A B pair.1 pair.2 F K).mp hupper
+          have hleft := hEF.eq_or_eq hlower'.1 hupper'.1
+          have hright := hLK.eq_or_eq hlower'.2 hupper'.2
+          rcases hleft with hleft | hleft
+          · rcases hright with hright | hright
+            · left
+              have hpairs : pair = (E, L) := by
+                apply Prod.ext
+                · exact Subtype.ext hleft
+                · exact Subtype.ext hright
+              rw [hpairs] at hrepr
+              exact hrepr.symm
+            · exact False.elim
+                (K.2.not_isNeutralOrEmpty (hright.symm ▸ pair.2.2))
+          · exact False.elim
+              (F.2.not_isNeutralOrEmpty (hleft.symm ▸ pair.1.2))
+
+/-- Exact portal-cover product law for the Hansen graph join. -/
+theorem joinPortal_covBy_iff
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (E : NeutralOrEmpty A) (L : NeutralOrEmpty B)
+    (F : RootedPos A) (K : RootedPos B) :
+    joinNeutral A B E L ⋖ joinRootedPos A B F K ↔
+      E.1 ⋖ F.1 ∧ L.1 ⋖ K.1 := by
+  constructor
+  · exact joinPortal_covBy_factors A B E L F K
+  · rintro ⟨hEF, hLK⟩
+    exact joinPortal_covBy_of_factors A B E L F K hEF hLK
+
 end HansenCombinatorialFace
 
 end HansenCograph
