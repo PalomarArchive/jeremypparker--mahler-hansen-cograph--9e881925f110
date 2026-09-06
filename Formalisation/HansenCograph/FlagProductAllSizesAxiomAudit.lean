@@ -9,3 +9,4 @@ open HansenCograph
 
 #print axioms boundedSizedFlagProductEmbedding
 #print axioms boundedSizedFlagProduct_card_lower_bound
+#print axioms boundedSizedFlagProduct_card_lower_bound_sum

@@ -90,4 +90,15 @@ theorem boundedSizedFlagProduct_card_lower_bound :
     (boundedSizedFlagProductEmbedding (P := P) (Q := Q))
     (boundedSizedFlagProductEmbedding (P := P) (Q := Q)).injective
 
+/- Expanded form: sum over the two factor flag sizes, with the binomial
+coefficient counting the interleaving choices. -/
+theorem boundedSizedFlagProduct_card_lower_bound_sum :
+    (∑ n : Fin (Fintype.card P), ∑ m : Fin (Fintype.card Q),
+      Nat.card (SizedFlag P n) * Nat.card (SizedFlag Q m) *
+        Nat.choose (n + m) n) ≤ Nat.card (Flag (P × Q)) := by
+  have h := boundedSizedFlagProduct_card_lower_bound (P := P) (Q := Q)
+  simp only [Nat.card_sigma, Nat.card_prod, Set.powersetCard.card,
+    Nat.card_fin] at h
+  simpa only [Nat.mul_assoc] using h
+
 end HansenCograph
