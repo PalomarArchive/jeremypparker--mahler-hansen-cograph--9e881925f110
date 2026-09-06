@@ -94,6 +94,41 @@ def RankedFlag.prodOfShuffle (f : RankedFlag P n) (g : RankedFlag Q m)
     · exact Prod.covBy_iff.mpr (Or.inr
         ⟨g.map_covBy hr, congrArg f hl⟩)
 
+/- The coordinate projections of an interleaved product flag recover the two
+factor flags. These identities are the key to comparing shuffles whose
+factor chain lengths are not fixed in advance. -/
+theorem RankedFlag.prodOfShuffle_fst_range
+    (f : RankedFlag P n) (g : RankedFlag Q m) (s : ShufflePath n m) :
+    Prod.fst '' (prodOfShuffle f g s).toFlag.carrier = Set.range f := by
+  ext x
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    obtain ⟨k, hk⟩ := (prodOfShuffle f g s).mem_toFlag_iff z |>.mp hz
+    exact ⟨s.left k, by simpa [prodOfShuffle] using congrArg Prod.fst hk⟩
+  · rintro ⟨i, rfl⟩
+    obtain ⟨k, hk⟩ := s.left_surjective i
+    refine ⟨(f i, g (s.right k)), ?_, ?_⟩
+    · exact (prodOfShuffle f g s).mem_toFlag_iff _ |>.mpr ⟨k, by
+        simp [prodOfShuffle, hk]
+      ⟩
+    · rfl
+
+theorem RankedFlag.prodOfShuffle_snd_range
+    (f : RankedFlag P n) (g : RankedFlag Q m) (s : ShufflePath n m) :
+    Prod.snd '' (prodOfShuffle f g s).toFlag.carrier = Set.range g := by
+  ext y
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    obtain ⟨k, hk⟩ := (prodOfShuffle f g s).mem_toFlag_iff z |>.mp hz
+    exact ⟨s.right k, by simpa [prodOfShuffle] using congrArg Prod.snd hk⟩
+  · rintro ⟨j, rfl⟩
+    obtain ⟨k, hk⟩ := s.right_surjective j
+    refine ⟨(f (s.left k), g j), ?_, ?_⟩
+    · exact (prodOfShuffle f g s).mem_toFlag_iff _ |>.mpr ⟨k, by
+        simp [prodOfShuffle, hk]
+      ⟩
+    · rfl
+
 /-- The interleaved product flag remembers both factor flags and the whole
 shuffle path. -/
 theorem RankedFlag.prodOfShuffle_injective :

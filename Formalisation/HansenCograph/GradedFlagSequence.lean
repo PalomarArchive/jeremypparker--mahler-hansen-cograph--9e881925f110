@@ -5,7 +5,9 @@ Authors: Jeremy P Parker
 -/
 import Mathlib.Data.Fin.FlagRange
 import Mathlib.Data.Finite.Prod
+import Mathlib.Data.Fintype.Powerset
 import Mathlib.Order.Grade
+import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
 # Rank-indexed presentations of maximal chains
@@ -18,7 +20,17 @@ the product-shuffle count.
 
 namespace HansenCograph
 
-universe u
+universe u v
+
+noncomputable instance instFiniteFlag {P : Type u} [LE P] [Finite P] :
+    Finite (Flag P) := by
+  letI : Fintype P := Fintype.ofFinite P
+  exact Finite.of_injective (fun s : Flag P ↦ s.carrier.toFinite.toFinset) (by
+    intro s t h
+    apply Flag.ext
+    change s.carrier = t.carrier
+    simpa only [Set.Finite.coe_toFinset] using
+      congrArg (fun x : Finset P ↦ (x : Set P)) h)
 
 /-- A saturated bottom-to-top sequence with `n` cover steps. -/
 structure RankedFlag (P : Type u) [PartialOrder P] [BoundedOrder P]
@@ -144,6 +156,12 @@ def RankedFlag.toFlag (f : RankedFlag P n) : Flag P :=
 omit [GradeBoundedOrder (Fin (n + 1)) P] in
 theorem RankedFlag.mem_toFlag_iff (f : RankedFlag P n) (x : P) :
     x ∈ f.toFlag ↔ ∃ k, f k = x := Iff.rfl
+
+omit [GradeBoundedOrder (Fin (n + 1)) P] in
+theorem RankedFlag.toFlag_card [Finite P] (f : RankedFlag P n) :
+    Nat.card f.toFlag = n + 1 := by
+  change Nat.card (Set.range f) = n + 1
+  rw [Nat.card_range_of_injective f.injective, Nat.card_fin]
 
 omit [GradeBoundedOrder (Fin (n + 1)) P] in
 /-- A saturated sequence is determined by its range.  Thus forgetting the

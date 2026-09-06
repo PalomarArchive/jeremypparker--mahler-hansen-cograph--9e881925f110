@@ -20,10 +20,6 @@ namespace HansenCograph
 
 universe u
 
-noncomputable instance instFiniteFlag {P : Type u} [LE P] [Finite P] :
-    Finite (Flag P) :=
-  Finite.of_injective (fun s : Flag P ↦ (s : Set P)) SetLike.coe_injective
-
 /-- Maximal chains having exactly `n + 1` elements. -/
 abbrev SizedFlag (P : Type u) [LE P] (n : ℕ) :=
   {s : Flag P // Nat.card s = n + 1}

@@ -15,3 +15,4 @@ open HansenCograph
 #print axioms RankedFlag.grade_apply
 #print axioms flagEquivRankedFlag
 #print axioms RankedFlag.toFlag_injective
+#print axioms RankedFlag.toFlag_card
