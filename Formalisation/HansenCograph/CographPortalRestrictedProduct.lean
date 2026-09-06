@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeremy P Parker
 -/
 import Mathlib
+import Formalisation.HansenCograph.CographPortalFlags
 
 /-!
 # Finite restricted-product chain shuffles
@@ -87,5 +88,24 @@ theorem restrictedProductPortalCount_eq
         else 0 := by
   unfold restrictedProductPortalCount
   simp_rw [card_restrictedProductPortalChain]
+
+/- The finite natural-valued chain model and the real-valued convolution use
+the same restricted-product kernel after casting cardinalities. -/
+theorem restrictedProductPortalCount_cast_eq_portalShuffleConvolution
+    (n m s : ℕ) (a b : ℕ → ℕ) :
+    (restrictedProductPortalCount n m s a b : ℝ) =
+      portalShuffleConvolution n m (fun k ↦ (a k : ℝ))
+        (fun l ↦ (b l : ℝ)) s := by
+  rw [restrictedProductPortalCount_eq]
+  unfold portalShuffleConvolution portalShuffleKernel
+  simp only [Nat.cast_sum, Nat.cast_zero, Nat.cast_ite, Nat.cast_mul]
+  apply Finset.sum_congr rfl
+  intro k hk
+  apply Finset.sum_congr rfl
+  intro l hl
+  by_cases h : k + l = s
+  · simp [PortalRankCompatible, h]
+    ring
+  · simp [PortalRankCompatible, h]
 
 end HansenCograph

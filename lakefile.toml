@@ -46,3 +46,6 @@ name = "GeneralFlagProductShuffleAxiomAudit"
 
 [[lean_lib]]
 name = "GeneralFlagProductAllSizesAxiomAudit"
+
+[[lean_lib]]
+name = "CographPortalRestrictedProductAxiomAudit"
