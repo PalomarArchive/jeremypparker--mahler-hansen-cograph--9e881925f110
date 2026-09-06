@@ -50,7 +50,7 @@ theorem portalShuffleKernel_factorial_normalized
   have hsl : s - k = l := by omega
   have hrest : n + m - s - (n - k) = m - l := by omega
   unfold portalShuffleKernel
-  rw [if_pos hkl, Nat.cast_choose ℝ hks, Nat.cast_choose ℝ hns]
+  rw [ite_eq_left hkl, Nat.cast_choose ℝ hks, Nat.cast_choose ℝ hns]
   rw [hsl, hrest]
   have hsk : (k.factorial : ℝ) ≠ 0 := by positivity
   have hslfac : (l.factorial : ℝ) ≠ 0 := by positivity
@@ -83,7 +83,7 @@ theorem portalShuffleConvolution_factorial_normalized
   · have hk' : k ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
     have hl' : l ≤ m := Nat.le_of_lt_succ (Finset.mem_range.mp hl)
     have hnorm := portalShuffleKernel_factorial_normalized hk' hl' h
-    simp only [if_pos h]
+    simp only [ite_eq_left h]
     calc
       (portalShuffleKernel n m s k l * a k * b l) /
           ((s.factorial : ℝ) * ((n + m - s).factorial : ℝ)) =
