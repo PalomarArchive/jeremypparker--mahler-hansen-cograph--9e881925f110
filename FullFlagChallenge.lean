@@ -22,7 +22,7 @@ namespace HansenCograph.HansenCombinatorialFace
 
 variable {V : Type u} [Fintype V] [DecidableEq V]
 
-theorem hansen_cograph_full_flag_portal_challenge
+theorem hansen_cograph_full_flag_portal_decomposition
     (G : SimpleGraph V) :
     hansenFullFlagCount G = 2 * hansenPositivePortalFlagCount G := by
   sorry
