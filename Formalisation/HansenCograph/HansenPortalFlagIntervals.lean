@@ -18,9 +18,10 @@ open Set SimpleGraph
 namespace HansenCograph
 namespace HansenCombinatorialFace
 
-universe u
+universe u v
 
-variable {V : Type u} [Fintype V] [DecidableEq V]
+variable {V : Type u} {W : Type v} [Fintype V] [DecidableEq V]
+  [Fintype W] [DecidableEq W]
 
 /-- A positive portal together with independently chosen maximal chains in
 the intervals below and above its endpoints. -/
@@ -77,6 +78,21 @@ theorem hansenPositivePortalFlagCount_eq_sum_intervalFlags
       apply Finset.sum_congr rfl
       intro p hp
       exact Nat.card_prod _ _
+
+/- Reindex the exact portal-interval sum for a join by the bijection of
+factor portals.  The summand is intentionally left as an interval flag
+count: the shuffle multiplicities belong to those product-poset counts. -/
+theorem hansenPositivePortalFlagCount_join_eq_sum_factorPortals
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    hansenPositivePortalFlagCount (A ⊗g B) =
+      ∑ p : HansenPortal A × HansenPortal B,
+        Nat.card (Flag (Set.Iic (joinNeutral A B p.1.1.1 p.2.1.1))) *
+          Nat.card (Flag (Set.Ici (joinRootedPos A B p.1.1.2 p.2.1.2))) := by
+  rw [hansenPositivePortalFlagCount_eq_sum_intervalFlags]
+  symm
+  refine Fintype.sum_equiv (joinPortalEquiv A B) _ _ ?_
+  intro p
+  rfl
 
 end HansenCombinatorialFace
 end HansenCograph

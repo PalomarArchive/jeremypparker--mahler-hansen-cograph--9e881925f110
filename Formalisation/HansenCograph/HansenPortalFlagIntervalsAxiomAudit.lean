@@ -11,3 +11,4 @@ open HansenCograph
 
 #print axioms HansenCombinatorialFace.hansenPortalFlagIntervalEquiv
 #print axioms HansenCombinatorialFace.hansenPositivePortalFlagCount_eq_sum_intervalFlags
+#print axioms HansenCombinatorialFace.hansenPositivePortalFlagCount_join_eq_sum_factorPortals
