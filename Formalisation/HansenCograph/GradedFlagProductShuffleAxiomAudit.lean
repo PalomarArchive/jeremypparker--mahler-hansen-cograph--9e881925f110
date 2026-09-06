@@ -14,3 +14,4 @@ open HansenCograph
 #print axioms rankedFlag_product_card_lower_bound
 #print axioms RankedFlag.prodOfShuffle_fst_range
 #print axioms RankedFlag.prodOfShuffle_snd_range
+#print axioms allRankedFlagProductEmbedding

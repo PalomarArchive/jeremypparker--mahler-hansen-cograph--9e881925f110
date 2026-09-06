@@ -196,6 +196,49 @@ theorem RankedFlag.prodOfShuffle_injective :
   cases hg
   rfl
 
+/- The previous injectivity theorem fixes the two factor lengths.  The
+projection identities upgrade it to a single injection ranging over all
+lengths: the two projection ranges recover the lengths by cardinality. -/
+def allRankedFlagProductEmbedding :
+    (Σ n : ℕ, Σ m : ℕ,
+      RankedFlag P n × RankedFlag Q m × ShufflePath n m) ↪
+      Flag (P × Q) where
+  toFun x := RankedFlag.toFlag
+    (RankedFlag.prodOfShuffle x.2.2.1 x.2.2.2.1 x.2.2.2.2)
+  inj' := by
+    rintro ⟨n, m, f, g, s⟩ ⟨n', m', f', g', s'⟩ h
+    have hfst : Set.range f = Set.range f' := by
+      rw [← RankedFlag.prodOfShuffle_fst_range f g s,
+        ← RankedFlag.prodOfShuffle_fst_range f' g' s']
+      exact congrArg (fun z : Flag (P × Q) ↦ Prod.fst '' z.carrier) h
+    have hsnd : Set.range g = Set.range g' := by
+      rw [← RankedFlag.prodOfShuffle_snd_range f g s,
+        ← RankedFlag.prodOfShuffle_snd_range f' g' s']
+      exact congrArg (fun z : Flag (P × Q) ↦ Prod.snd '' z.carrier) h
+    have hcard_f := congrArg (fun S : Set P => Nat.card S) hfst
+    have hcard_g := congrArg (fun S : Set Q => Nat.card S) hsnd
+    have hcard_n : n + 1 = n' + 1 := by
+      simpa only [Nat.card_range_of_injective f.injective,
+        Nat.card_range_of_injective f'.injective, Nat.card_fin] using hcard_f
+    have hcard_m : m + 1 = m' + 1 := by
+      simpa only [Nat.card_range_of_injective g.injective,
+        Nat.card_range_of_injective g'.injective, Nat.card_fin] using hcard_g
+    have hn : n = n' := by omega
+    have hm : m = m' := by omega
+    subst n'
+    subst m'
+    have hprod :
+        RankedFlag.prodOfShuffle f g s = RankedFlag.prodOfShuffle f' g' s' :=
+      RankedFlag.toFlag_injective h
+    have hcode := RankedFlag.prodOfShuffle_injective (P := P) (Q := Q)
+      (show (fun x : RankedFlag P n × RankedFlag Q m × ShufflePath n m ↦
+        RankedFlag.prodOfShuffle x.1 x.2.1 x.2.2) (f, g, s) =
+        (fun x : RankedFlag P n × RankedFlag Q m × ShufflePath n m ↦
+          RankedFlag.prodOfShuffle x.1 x.2.1 x.2.2) (f', g', s') by
+        exact hprod)
+    cases hcode
+    rfl
+
 /-- The canonical embedding of two factor flags and a shuffle path into a
 product flag. -/
 def rankedFlagProductEmbedding :
