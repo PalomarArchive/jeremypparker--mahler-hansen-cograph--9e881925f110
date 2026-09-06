@@ -76,5 +76,25 @@ theorem joinRootedUpperInterval_flag_sum_lower_bound
     _ = Nat.card (Flag (Set.Ici (joinRootedPos A B F K))) :=
       Nat.card_congr (joinRootedUpperIntervalFlagEquiv A B F K).symm
 
+/- The two interval bounds can be multiplied at a fixed join portal. -/
+theorem joinPortal_interval_flag_product_lower_bound
+    (A : SimpleGraph V) (B : SimpleGraph W) :
+    ∀ (E : NeutralOrEmpty A) (L : NeutralOrEmpty B)
+      (F : RootedPos A) (K : RootedPos B),
+      (∑ n : Fin (Fintype.card (Set.Iic E.1)),
+        ∑ m : Fin (Fintype.card (Set.Iic L.1)),
+          Nat.card (SizedFlag (Set.Iic E.1) n) *
+            Nat.card (SizedFlag (Set.Iic L.1) m) * Nat.choose (n + m) n) *
+        (∑ n : Fin (Fintype.card (Set.Ici F)),
+          ∑ m : Fin (Fintype.card (Set.Ici K)),
+            Nat.card (SizedFlag (Set.Ici F) n) *
+              Nat.card (SizedFlag (Set.Ici K) m) * Nat.choose (n + m) n) ≤
+      Nat.card (Flag (Set.Iic (joinNeutral A B E L))) *
+        Nat.card (Flag (Set.Ici (joinRootedPos A B F K))) := by
+  intro E L F K
+  exact Nat.mul_le_mul
+    (joinNeutralLowerInterval_flag_sum_lower_bound A B E L)
+    (joinRootedUpperInterval_flag_sum_lower_bound A B F K)
+
 end HansenCombinatorialFace
 end HansenCograph

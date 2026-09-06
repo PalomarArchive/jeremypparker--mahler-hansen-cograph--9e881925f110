@@ -9,11 +9,13 @@ import Formalisation.HansenCograph.HansenFaceGeometry
 import Formalisation.HansenCograph.HansenFaceDuality
 import Formalisation.HansenCograph.HansenFaceJoin
 import Formalisation.HansenCograph.HansenFaceState
+import Formalisation.HansenCograph.HansenJoinIntervalFlagLowerBound
 
 /-!
 # Formalisation library root
 
-The public library root exports the kernel-checked cograph Mahler development
-and the realized cotree `3^d` face-count theorem.  The full-flag modules remain
+The public library root exports the kernel-checked cograph Mahler development,
+the realized cotree `3^d` face-count theorem, and the checked full-flag
+interval lower-bound layer.  The challenge/solution entry points remain
 explicit imports until their geometric endpoint is complete.
 -/

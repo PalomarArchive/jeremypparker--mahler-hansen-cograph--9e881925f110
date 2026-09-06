@@ -9,3 +9,4 @@ open HansenCograph HansenCograph.HansenCombinatorialFace
 
 #print axioms joinNeutralLowerInterval_flag_sum_lower_bound
 #print axioms joinRootedUpperInterval_flag_sum_lower_bound
+#print axioms HansenCograph.HansenCombinatorialFace.joinPortal_interval_flag_product_lower_bound
