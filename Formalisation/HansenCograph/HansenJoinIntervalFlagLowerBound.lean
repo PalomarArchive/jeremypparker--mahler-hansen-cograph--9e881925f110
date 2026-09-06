@@ -6,6 +6,7 @@ Authors: Jeremy P Parker
 import Formalisation.HansenCograph.FlagProductAllSizes
 import Formalisation.HansenCograph.GeneralFlagProductAllSizes
 import Formalisation.HansenCograph.HansenJoinPortalIntervals
+import Formalisation.HansenCograph.HansenJoinPortalUpperIntervals
 
 /-!
 # Product-shuffle bounds transported to Hansen join intervals
