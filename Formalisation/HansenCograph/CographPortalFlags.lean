@@ -36,6 +36,30 @@ theorem portalShuffleKernel_nonneg (n m s k l : ℕ) :
   unfold portalShuffleKernel
   split_ifs <;> positivity
 
+/- The two shuffle factors become the product of factorial denominators after
+normalizing an output rank by `s! (n+m-s)!`.  This is the local algebraic
+identity behind the Bernstein-polynomial product law. -/
+theorem portalShuffleKernel_factorial_normalized
+    {n m s k l : ℕ} (hk : k ≤ n) (hl : l ≤ m) (hkl : k + l = s) :
+    portalShuffleKernel n m s k l /
+        ((s.factorial : ℝ) * ((n + m - s).factorial : ℝ)) =
+      1 / ((k.factorial : ℝ) * ((n - k).factorial : ℝ)) *
+        (1 / ((l.factorial : ℝ) * ((m - l).factorial : ℝ))) := by
+  have hks : k ≤ s := by omega
+  have hns : n - k ≤ n + m - s := by omega
+  have hsl : s - k = l := by omega
+  have hrest : n + m - s - (n - k) = m - l := by omega
+  unfold portalShuffleKernel
+  rw [if_pos hkl, Nat.cast_choose ℝ hks, Nat.cast_choose ℝ hns]
+  rw [hsl, hrest]
+  have hsk : (k.factorial : ℝ) ≠ 0 := by positivity
+  have hslfac : (l.factorial : ℝ) ≠ 0 := by positivity
+  have hnk : ((n - k).factorial : ℝ) ≠ 0 := by positivity
+  have hml : ((m - l).factorial : ℝ) ≠ 0 := by positivity
+  have hs : (s.factorial : ℝ) ≠ 0 := by positivity
+  have hnsfac : ((n + m - s).factorial : ℝ) ≠ 0 := by positivity
+  field_simp
+
 /-- A portal convolution is nonnegative when both bounded input vectors are. -/
 theorem portalShuffleConvolution_nonneg
     {n m : ℕ} {a b : ℕ → ℝ}
