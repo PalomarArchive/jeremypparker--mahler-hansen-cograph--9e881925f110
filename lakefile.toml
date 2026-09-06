@@ -40,3 +40,6 @@ name = "FullFlagChallenge"
 
 [[lean_lib]]
 name = "FullFlagSolution"
+
+[[lean_lib]]
+name = "GeneralFlagProductShuffleAxiomAudit"
