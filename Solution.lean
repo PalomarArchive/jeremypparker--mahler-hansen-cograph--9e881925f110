@@ -5,10 +5,11 @@ Authors: Jeremy P Parker
 -/
 import MahlerSolution
 import ThreeDSolution
+import FullFlagSolution
 
 /-!
 # Palomar solution aggregate
 
 This entry point imports the separate, kernel-checked solution files for the
-three Hansen-cograph results.  Only completed solution pairs are imported.
+three Hansen-cograph results, each with its own challenge/solution pair.
 -/

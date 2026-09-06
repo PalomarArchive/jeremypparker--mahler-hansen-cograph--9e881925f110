@@ -34,3 +34,9 @@ name = "ThreeDChallenge"
 
 [[lean_lib]]
 name = "ThreeDSolution"
+
+[[lean_lib]]
+name = "FullFlagChallenge"
+
+[[lean_lib]]
+name = "FullFlagSolution"
