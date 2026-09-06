@@ -10,6 +10,7 @@ import Formalisation.HansenCograph.CographPortalFlags
 open HansenCograph
 
 #print axioms HansenCograph.portalShuffleKernel_factorial_normalized
+#print axioms HansenCograph.portalShuffleConvolution_factorial_normalized
 #print axioms HansenCograph.portalShuffleConvolution_nonneg
 #print axioms HansenCograph.portalShuffleConvolution_le
 #print axioms HansenCograph.portalShuffleConvolution_strict_of_witness_either

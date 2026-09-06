@@ -60,6 +60,44 @@ theorem portalShuffleKernel_factorial_normalized
   have hnsfac : ((n + m - s).factorial : ℝ) ≠ 0 := by positivity
   field_simp
 
+/- The preceding identity can be summed rank-by-rank: dividing the output
+coefficient by its factorial normalization turns the shuffle convolution into
+the finite convolution of the two normalized input vectors. -/
+theorem portalShuffleConvolution_factorial_normalized
+    (n m s : ℕ) (a b : ℕ → ℝ) :
+    portalShuffleConvolution n m a b s /
+        ((s.factorial : ℝ) * ((n + m - s).factorial : ℝ)) =
+      ∑ k ∈ Finset.range (n + 1), ∑ l ∈ Finset.range (m + 1),
+        if k + l = s then
+          (a k / ((k.factorial : ℝ) * ((n - k).factorial : ℝ))) *
+            (b l / ((l.factorial : ℝ) * ((m - l).factorial : ℝ)))
+        else 0 := by
+  unfold portalShuffleConvolution
+  rw [Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro k hk
+  rw [Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro l hl
+  by_cases h : k + l = s
+  · have hk' : k ≤ n := Nat.le_of_lt_succ (Finset.mem_range.mp hk)
+    have hl' : l ≤ m := Nat.le_of_lt_succ (Finset.mem_range.mp hl)
+    have hnorm := portalShuffleKernel_factorial_normalized hk' hl' h
+    simp only [if_pos h]
+    calc
+      (portalShuffleKernel n m s k l * a k * b l) /
+          ((s.factorial : ℝ) * ((n + m - s).factorial : ℝ)) =
+          (portalShuffleKernel n m s k l /
+            ((s.factorial : ℝ) * ((n + m - s).factorial : ℝ))) * a k * b l := by
+              ring
+      _ = (1 / ((k.factorial : ℝ) * ((n - k).factorial : ℝ)) *
+            (1 / ((l.factorial : ℝ) * ((m - l).factorial : ℝ)))) * a k * b l := by
+              rw [hnorm]
+        _ = (a k / ((k.factorial : ℝ) * ((n - k).factorial : ℝ))) *
+            (b l / ((l.factorial : ℝ) * ((m - l).factorial : ℝ))) := by
+              field_simp
+  · simp [portalShuffleKernel, h]
+
 /-- A portal convolution is nonnegative when both bounded input vectors are. -/
 theorem portalShuffleConvolution_nonneg
     {n m : ℕ} {a b : ℕ → ℝ}
