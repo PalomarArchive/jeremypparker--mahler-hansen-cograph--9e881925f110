@@ -8,3 +8,4 @@ import Formalisation.HansenCograph.HansenJoinIntervalFlagLowerBound
 open HansenCograph HansenCograph.HansenCombinatorialFace
 
 #print axioms joinNeutralLowerInterval_flag_sum_lower_bound
+#print axioms joinRootedUpperInterval_flag_sum_lower_bound

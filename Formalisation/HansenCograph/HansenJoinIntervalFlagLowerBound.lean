@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeremy P Parker
 -/
 import Formalisation.HansenCograph.FlagProductAllSizes
+import Formalisation.HansenCograph.GeneralFlagProductAllSizes
 import Formalisation.HansenCograph.HansenJoinPortalIntervals
 
 /-!
@@ -52,6 +53,27 @@ theorem joinNeutralLowerInterval_flag_sum_lower_bound
         (P := Set.Iic E.1) (Q := Set.Iic L.1)
     _ = Nat.card (Flag (Set.Iic (joinNeutral A B E L))) :=
       Nat.card_congr (joinNeutralLowerIntervalFlagEquiv A B E L)
+
+theorem joinRootedUpperInterval_flag_sum_lower_bound
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (F : RootedPos A) (K : RootedPos B) :
+    (∑ n : Fin (Fintype.card (Set.Ici F)),
+      ∑ m : Fin (Fintype.card (Set.Ici K)),
+        Nat.card (SizedFlag (Set.Ici F) n) *
+          Nat.card (SizedFlag (Set.Ici K) m) *
+            Nat.choose (n + m) n) ≤
+      Nat.card (Flag (Set.Ici (joinRootedPos A B F K))) := by
+  calc
+    (∑ n : Fin (Fintype.card (Set.Ici F)),
+        ∑ m : Fin (Fintype.card (Set.Ici K)),
+          Nat.card (SizedFlag (Set.Ici F) n) *
+            Nat.card (SizedFlag (Set.Ici K) m) *
+              Nat.choose (n + m) n) ≤
+        Nat.card (Flag (Set.Ici F × Set.Ici K)) :=
+      generalBoundedSizedFlagProduct_card_lower_bound_sum
+        (P := Set.Ici F) (Q := Set.Ici K)
+    _ = Nat.card (Flag (Set.Ici (joinRootedPos A B F K))) :=
+      Nat.card_congr (joinRootedUpperIntervalFlagEquiv A B F K).symm
 
 end HansenCombinatorialFace
 end HansenCograph

@@ -9,3 +9,6 @@ open HansenCograph
 
 #print axioms finRankedFlag
 #print axioms Flag.productShuffle
+#print axioms Flag.productShuffle_fst_range
+#print axioms Flag.productShuffle_snd_range
+#print axioms Flag.productShuffle_injective_fixed

@@ -174,4 +174,168 @@ noncomputable def Flag.productShuffle
           _ = z.2 := congrArg Subtype.val hj
   }
 
+theorem Flag.productShuffle_fst_range
+    {P : Type u} {Q : Type v}
+    [PartialOrder P] [Finite P]
+    [PartialOrder Q] [Finite Q]
+    (f : Flag P) (g : Flag Q)
+    {n m : ℕ} (hf : Nat.card f = n + 1) (hg : Nat.card g = m + 1)
+    (s : ShufflePath n m) :
+    Prod.fst '' (Flag.productShuffle f g hf hg s).carrier = f := by
+  classical
+  letI : Fintype f := Fintype.ofFinite f
+  letI : Fintype g := Fintype.ofFinite g
+  have hf' : Fintype.card f = n + 1 := by
+    simpa only [Nat.card_eq_fintype_card] using hf
+  have hg' : Fintype.card g = m + 1 := by
+    simpa only [Nat.card_eq_fintype_card] using hg
+  let ef : Fin (n + 1) ≃o f := Fintype.orderIsoFinOfCardEq f hf'
+  let eg : Fin (m + 1) ≃o g := Fintype.orderIsoFinOfCardEq g hg'
+  change Prod.fst '' Set.range (fun k : Fin (n + m + 1) ↦
+      ((ef (s.left k)).1, (eg (s.right k)).1)) = (f : Set P)
+  ext x
+  constructor
+  · rintro ⟨z, ⟨k, rfl⟩, rfl⟩
+    exact (ef (s.left k)).2
+  · intro hx
+    obtain ⟨i, hi⟩ := ef.surjective ⟨x, hx⟩
+    obtain ⟨k, hk⟩ := s.left_surjective i
+    refine ⟨((ef (s.left k)).1, (eg (s.right k)).1), ⟨k, rfl⟩, ?_⟩
+    simpa [hk] using congrArg Subtype.val hi
+
+theorem Flag.productShuffle_snd_range
+    {P : Type u} {Q : Type v}
+    [PartialOrder P] [Finite P]
+    [PartialOrder Q] [Finite Q]
+    (f : Flag P) (g : Flag Q)
+    {n m : ℕ} (hf : Nat.card f = n + 1) (hg : Nat.card g = m + 1)
+    (s : ShufflePath n m) :
+    Prod.snd '' (Flag.productShuffle f g hf hg s).carrier = g := by
+  classical
+  letI : Fintype f := Fintype.ofFinite f
+  letI : Fintype g := Fintype.ofFinite g
+  have hf' : Fintype.card f = n + 1 := by
+    simpa only [Nat.card_eq_fintype_card] using hf
+  have hg' : Fintype.card g = m + 1 := by
+    simpa only [Nat.card_eq_fintype_card] using hg
+  let ef : Fin (n + 1) ≃o f := Fintype.orderIsoFinOfCardEq f hf'
+  let eg : Fin (m + 1) ≃o g := Fintype.orderIsoFinOfCardEq g hg'
+  change Prod.snd '' Set.range (fun k : Fin (n + m + 1) ↦
+      ((ef (s.left k)).1, (eg (s.right k)).1)) = (g : Set Q)
+  ext y
+  constructor
+  · rintro ⟨z, ⟨k, rfl⟩, rfl⟩
+    exact (eg (s.right k)).2
+  · intro hy
+    obtain ⟨j, hj⟩ := eg.surjective ⟨y, hy⟩
+    obtain ⟨k, hk⟩ := s.right_surjective j
+    refine ⟨((ef (s.left k)).1, (eg (s.right k)).1), ⟨k, rfl⟩, ?_⟩
+    simpa [hk] using congrArg Subtype.val hj
+
+theorem Flag.productShuffle_injective_fixed
+    {P : Type u} {Q : Type v}
+    [PartialOrder P] [Finite P]
+    [PartialOrder Q] [Finite Q]
+    (f : Flag P) (g : Flag Q)
+    {n m : ℕ} (hf : Nat.card f = n + 1) (hg : Nat.card g = m + 1) :
+    Function.Injective (fun s : ShufflePath n m ↦
+      Flag.productShuffle f g hf hg s) := by
+  classical
+  letI : Fintype f := Fintype.ofFinite f
+  letI : Fintype g := Fintype.ofFinite g
+  have hf' : Fintype.card f = n + 1 := by
+    simpa only [Nat.card_eq_fintype_card] using hf
+  have hg' : Fintype.card g = m + 1 := by
+    simpa only [Nat.card_eq_fintype_card] using hg
+  let ef : Fin (n + 1) ≃o f := Fintype.orderIsoFinOfCardEq f hf'
+  let eg : Fin (m + 1) ≃o g := Fintype.orderIsoFinOfCardEq g hg'
+  intro s t hst
+  have hgrid :
+      (RankedFlag.prodOfShuffle (finRankedFlag n) (finRankedFlag m) s).toFlag =
+        (RankedFlag.prodOfShuffle (finRankedFlag n) (finRankedFlag m) t).toFlag := by
+    apply Flag.ext
+    ext q
+    constructor
+    · intro hq
+      obtain ⟨k, hk⟩ :=
+        (RankedFlag.prodOfShuffle (finRankedFlag n)
+          (finRankedFlag m) s).mem_toFlag_iff q |>.mp hq
+      have hz_s :
+          ((ef q.1).1, (eg q.2).1) ∈
+            Flag.productShuffle f g hf hg s := by
+        change ((ef q.1).1, (eg q.2).1) ∈
+          Set.range (fun j : Fin (n + m + 1) ↦
+            ((ef (s.left j)).1, (eg (s.right j)).1))
+        refine ⟨k, ?_⟩
+        apply Prod.ext
+        · simpa [RankedFlag.prodOfShuffle, finRankedFlag] using
+            congrArg Prod.fst hk
+        · simpa [RankedFlag.prodOfShuffle, finRankedFlag] using
+            congrArg Prod.snd hk
+      have hz :
+          ((ef q.1).1, (eg q.2).1) ∈
+            Flag.productShuffle f g hf hg t :=
+        (congrArg (fun z : Flag (P × Q) ↦
+          ((ef q.1).1, (eg q.2).1) ∈ z) hst).mp hz_s
+      change ((ef q.1).1, (eg q.2).1) ∈
+        Set.range (fun j : Fin (n + m + 1) ↦
+          ((ef (t.left j)).1, (eg (t.right j)).1)) at hz
+      obtain ⟨j, hj⟩ := hz
+      refine ((RankedFlag.prodOfShuffle (finRankedFlag n)
+        (finRankedFlag m) t).mem_toFlag_iff q).2 ⟨j, ?_⟩
+      apply Prod.ext
+      · have hj' := congrArg Prod.fst hj
+        apply Fin.ext
+        exact congrArg Fin.val (ef.injective (Subtype.ext hj'))
+      · have hj' := congrArg Prod.snd hj
+        apply Fin.ext
+        exact congrArg Fin.val (eg.injective (Subtype.ext hj'))
+    · intro hq
+      obtain ⟨k, hk⟩ :=
+        (RankedFlag.prodOfShuffle (finRankedFlag n)
+          (finRankedFlag m) t).mem_toFlag_iff q |>.mp hq
+      have hz_t :
+          ((ef q.1).1, (eg q.2).1) ∈
+            Flag.productShuffle f g hf hg t := by
+        change ((ef q.1).1, (eg q.2).1) ∈
+          Set.range (fun j : Fin (n + m + 1) ↦
+            ((ef (t.left j)).1, (eg (t.right j)).1))
+        refine ⟨k, ?_⟩
+        apply Prod.ext
+        · simpa [RankedFlag.prodOfShuffle, finRankedFlag] using
+            congrArg Prod.fst hk
+        · simpa [RankedFlag.prodOfShuffle, finRankedFlag] using
+            congrArg Prod.snd hk
+      have hz :
+          ((ef q.1).1, (eg q.2).1) ∈
+            Flag.productShuffle f g hf hg s :=
+        (congrArg (fun z : Flag (P × Q) ↦
+          ((ef q.1).1, (eg q.2).1) ∈ z) hst).mpr hz_t
+      change ((ef q.1).1, (eg q.2).1) ∈
+        Set.range (fun j : Fin (n + m + 1) ↦
+          ((ef (s.left j)).1, (eg (s.right j)).1)) at hz
+      obtain ⟨j, hj⟩ := hz
+      refine ((RankedFlag.prodOfShuffle (finRankedFlag n)
+        (finRankedFlag m) s).mem_toFlag_iff q).2 ⟨j, ?_⟩
+      apply Prod.ext
+      · have hj' := congrArg Prod.fst hj
+        apply Fin.ext
+        exact congrArg Fin.val (ef.injective (Subtype.ext hj'))
+      · have hj' := congrArg Prod.snd hj
+        apply Fin.ext
+        exact congrArg Fin.val (eg.injective (Subtype.ext hj'))
+  have hranked := RankedFlag.toFlag_injective hgrid
+  have hranked' :
+      (fun x : RankedFlag (Fin (n + 1)) n × RankedFlag (Fin (m + 1)) m ×
+        ShufflePath n m ↦
+        RankedFlag.prodOfShuffle x.1 x.2.1 x.2.2)
+        (finRankedFlag n, finRankedFlag m, s) =
+      (fun x : RankedFlag (Fin (n + 1)) n × RankedFlag (Fin (m + 1)) m ×
+        ShufflePath n m ↦
+        RankedFlag.prodOfShuffle x.1 x.2.1 x.2.2)
+        (finRankedFlag n, finRankedFlag m, t) := hranked
+  have hcode := RankedFlag.prodOfShuffle_injective hranked'
+  exact congrArg (fun x : RankedFlag (Fin (n + 1)) n ×
+      RankedFlag (Fin (m + 1)) m × ShufflePath n m ↦ x.2.2) hcode
+
 end HansenCograph
