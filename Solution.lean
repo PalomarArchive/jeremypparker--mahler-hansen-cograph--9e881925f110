@@ -8,8 +8,9 @@ import ThreeDSolution
 import FullFlagSolution
 
 /-!
-# Palomar solution aggregate
+# Palomar solution entry point
 
-This entry point imports the separate, kernel-checked solution files for the
-three Hansen-cograph results, each with its own challenge/solution pair.
+The canonical `comparator.json` entry is the Mahler pair.  The repository also
+contains separate kernel-checked solution files for the `3^d` and full-flag
+developments; their comparator configurations select those pairs independently.
 -/
