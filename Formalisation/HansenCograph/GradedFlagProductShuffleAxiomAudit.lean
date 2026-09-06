@@ -1,0 +1,13 @@
+/-
+Copyright (c) 2026 Jeremy Parker. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jeremy P Parker
+-/
+import Formalisation.HansenCograph.GradedFlagProductShuffle
+
+open HansenCograph
+
+#print axioms RankedFlag.map_covBy
+#print axioms RankedFlag.prodOfShuffle
+#print axioms RankedFlag.prodOfShuffle_injective
+#print axioms rankedFlagProductEmbedding

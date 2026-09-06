@@ -1,0 +1,146 @@
+/-
+Copyright (c) 2026 Jeremy Parker. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jeremy P Parker
+-/
+import Formalisation.HansenCograph.GradedFlagSequence
+import Mathlib.Order.Cover
+
+/-!
+# Interleaving graded maximal chains in a product
+
+A shuffle path records, at every step, whether the left or right rank
+increases.  Two saturated factor flags and such a path give a saturated flag
+of the product.  The construction is injective: factor grades recover the
+path, and surjectivity of both coordinate paths recovers the two flags.
+-/
+
+namespace HansenCograph
+
+universe u v
+
+/-- A monotone lattice path from `(0,0)` to `(n,m)`, with one coordinate
+covering at each step.  Coordinate surjectivity is recorded explicitly for
+use in recovering the two factor flags. -/
+structure ShufflePath (n m : ℕ) where
+  left : Fin (n + m + 1) → Fin (n + 1)
+  right : Fin (n + m + 1) → Fin (m + 1)
+  left_zero : left 0 = 0
+  right_zero : right 0 = 0
+  left_last : left (.last (n + m)) = .last n
+  right_last : right (.last (n + m)) = .last m
+  step : ∀ k : Fin (n + m),
+    (left k.castSucc ⋖ left k.succ ∧ right k.castSucc = right k.succ) ∨
+      (right k.castSucc ⋖ right k.succ ∧ left k.castSucc = left k.succ)
+  left_surjective : Function.Surjective left
+  right_surjective : Function.Surjective right
+
+@[ext] theorem ShufflePath.ext {n m : ℕ} {s t : ShufflePath n m}
+    (hleft : ∀ k, s.left k = t.left k)
+    (hright : ∀ k, s.right k = t.right k) : s = t := by
+  cases s
+  cases t
+  simp only [mk.injEq]
+  exact ⟨funext hleft, funext hright⟩
+
+section Product
+
+variable {P : Type u} {Q : Type v}
+variable [PartialOrder P] [BoundedOrder P]
+variable [PartialOrder Q] [BoundedOrder Q]
+variable {n m : ℕ}
+variable [GradeBoundedOrder (Fin (n + 1)) P]
+variable [GradeBoundedOrder (Fin (m + 1)) Q]
+
+/-- A saturated ranked flag carries covers between any two covering rank
+indices, not only between the syntactically adjacent indices in its fields. -/
+theorem RankedFlag.map_covBy (f : RankedFlag P n)
+    {i j : Fin (n + 1)} (hij : i ⋖ j) : f i ⋖ f j := by
+  have hij' : i.1 + 1 = j.1 := by
+    exact Nat.covBy_iff_add_one_eq.mp (Fin.covBy_iff.mp hij)
+  let k : Fin n := ⟨i.1, by omega⟩
+  have hi : i = k.castSucc := Fin.ext (by rfl)
+  have hj : j = k.succ := Fin.ext (by
+    change j.1 = i.1 + 1
+    exact hij'.symm)
+  rw [hi, hj]
+  exact f.covBy_succ k
+
+/-- Interleave two saturated factor flags along a shuffle path. -/
+def RankedFlag.prodOfShuffle (f : RankedFlag P n) (g : RankedFlag Q m)
+    (s : ShufflePath n m) : RankedFlag (P × Q) (n + m) where
+  toFun k := (f (s.left k), g (s.right k))
+  map_zero := by
+    apply Prod.ext
+    · rw [s.left_zero, f.map_zero]
+      rfl
+    · rw [s.right_zero, g.map_zero]
+      rfl
+  map_last := by
+    apply Prod.ext
+    · rw [s.left_last, f.map_last]
+      rfl
+    · rw [s.right_last, g.map_last]
+      rfl
+  covBy_succ k := by
+    rcases s.step k with ⟨hl, hr⟩ | ⟨hr, hl⟩
+    · exact Prod.covBy_iff.mpr (Or.inl
+        ⟨f.map_covBy hl, congrArg g hr⟩)
+    · exact Prod.covBy_iff.mpr (Or.inr
+        ⟨g.map_covBy hr, congrArg f hl⟩)
+
+/-- The interleaved product flag remembers both factor flags and the whole
+shuffle path. -/
+theorem RankedFlag.prodOfShuffle_injective :
+    Function.Injective
+      (fun x : RankedFlag P n × RankedFlag Q m × ShufflePath n m ↦
+        RankedFlag.prodOfShuffle x.1 x.2.1 x.2.2) := by
+  rintro ⟨f, g, s⟩ ⟨f', g', t⟩ h
+  have hst : s = t := by
+    apply ShufflePath.ext
+    · intro k
+      have hk := congrArg
+        (fun z : RankedFlag (P × Q) (n + m) ↦
+          grade (Fin (n + 1)) (z k).1) h
+      change grade (Fin (n + 1)) (f (s.left k)) =
+        grade (Fin (n + 1)) (f' (t.left k)) at hk
+      simpa only [f.grade_apply, f'.grade_apply] using hk
+    · intro k
+      have hk := congrArg
+        (fun z : RankedFlag (P × Q) (n + m) ↦
+          grade (Fin (m + 1)) (z k).2) h
+      change grade (Fin (m + 1)) (g (s.right k)) =
+        grade (Fin (m + 1)) (g' (t.right k)) at hk
+      simpa only [g.grade_apply, g'.grade_apply] using hk
+  subst t
+  have hf : f = f' := by
+    apply RankedFlag.ext
+    intro i
+    obtain ⟨k, hk⟩ := s.left_surjective i
+    have hv := congrArg
+      (fun z : RankedFlag (P × Q) (n + m) ↦ (z k).1) h
+    change f (s.left k) = f' (s.left k) at hv
+    simpa only [hk] using hv
+  have hg : g = g' := by
+    apply RankedFlag.ext
+    intro i
+    obtain ⟨k, hk⟩ := s.right_surjective i
+    have hv := congrArg
+      (fun z : RankedFlag (P × Q) (n + m) ↦ (z k).2) h
+    change g (s.right k) = g' (s.right k) at hv
+    simpa only [hk] using hv
+  cases hf
+  cases hg
+  rfl
+
+/-- The canonical embedding of two factor flags and a shuffle path into a
+product flag. -/
+def rankedFlagProductEmbedding :
+    RankedFlag P n × RankedFlag Q m × ShufflePath n m ↪
+      RankedFlag (P × Q) (n + m) :=
+  ⟨fun x ↦ RankedFlag.prodOfShuffle x.1 x.2.1 x.2.2,
+    RankedFlag.prodOfShuffle_injective⟩
+
+end Product
+
+end HansenCograph
