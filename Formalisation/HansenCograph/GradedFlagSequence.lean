@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeremy P Parker
 -/
 import Mathlib.Data.Fin.FlagRange
+import Mathlib.Data.Finite.Prod
 import Mathlib.Order.Grade
 
 /-!
@@ -14,8 +15,6 @@ chain meets every grade.  Then maximal chains are equivalent to saturated
 sequences indexed by those grades.  This is the sequence interface used by
 the product-shuffle count.
 -/
-
-open Set
 
 namespace HansenCograph
 
@@ -39,6 +38,12 @@ instance {P : Type u} [PartialOrder P] [BoundedOrder P] {n : ℕ} :
   cases g
   simp only [mk.injEq]
   exact funext h
+
+noncomputable instance instFiniteRankedFlag {P : Type u}
+    [PartialOrder P] [BoundedOrder P] [Finite P] {n : ℕ} :
+    Finite (RankedFlag P n) :=
+  Finite.of_injective RankedFlag.toFun (fun _ _ h ↦
+    RankedFlag.ext (congrFun h))
 
 /-- Every maximal chain meets every available grade. -/
 def FlagGradeSurjective (P : Type u) [PartialOrder P]

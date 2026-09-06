@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeremy P Parker
 -/
 import Formalisation.HansenCograph.GradedFlagSequence
+import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Order.Cover
 
 /-!
@@ -42,6 +43,12 @@ structure ShufflePath (n m : ℕ) where
   cases t
   simp only [mk.injEq]
   exact ⟨funext hleft, funext hright⟩
+
+noncomputable instance instFiniteShufflePath {n m : ℕ} :
+    Finite (ShufflePath n m) :=
+  Finite.of_injective (fun s ↦ (s.left, s.right)) (fun _ _ h ↦
+    ShufflePath.ext (congrFun (congrArg Prod.fst h))
+      (congrFun (congrArg Prod.snd h)))
 
 section Product
 
@@ -140,6 +147,16 @@ def rankedFlagProductEmbedding :
       RankedFlag (P × Q) (n + m) :=
   ⟨fun x ↦ RankedFlag.prodOfShuffle x.1 x.2.1 x.2.2,
     RankedFlag.prodOfShuffle_injective⟩
+
+/-- Two factor flags and every available shuffle path give distinct product
+flags. -/
+theorem rankedFlag_product_card_lower_bound [Finite P] [Finite Q] :
+    Nat.card (RankedFlag P n) * Nat.card (RankedFlag Q m) *
+        Nat.card (ShufflePath n m) ≤
+      Nat.card (RankedFlag (P × Q) (n + m)) := by
+  simpa only [Nat.card_prod, Nat.mul_assoc] using
+    Nat.card_le_card_of_injective rankedFlagProductEmbedding
+      rankedFlagProductEmbedding.injective
 
 end Product
 
