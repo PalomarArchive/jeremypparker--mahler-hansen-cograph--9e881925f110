@@ -7,8 +7,11 @@ import Formalisation.HansenCograph.GradedFlagSequence
 
 open HansenCograph
 
+#print axioms RankedFlag.strictMono
+#print axioms RankedFlag.injective
 #print axioms flagGradeOrderIso
 #print axioms RankedFlag.ofFlag
 #print axioms RankedFlag.toFlag
 #print axioms RankedFlag.grade_apply
 #print axioms flagEquivRankedFlag
+#print axioms RankedFlag.toFlag_injective

@@ -56,8 +56,6 @@ variable {P : Type u} {Q : Type v}
 variable [PartialOrder P] [BoundedOrder P]
 variable [PartialOrder Q] [BoundedOrder Q]
 variable {n m : ℕ}
-variable [GradeBoundedOrder (Fin (n + 1)) P]
-variable [GradeBoundedOrder (Fin (m + 1)) Q]
 
 /-- A saturated ranked flag carries covers between any two covering rank
 indices, not only between the syntactically adjacent indices in its fields. -/
@@ -104,21 +102,44 @@ theorem RankedFlag.prodOfShuffle_injective :
         RankedFlag.prodOfShuffle x.1 x.2.1 x.2.2) := by
   rintro ⟨f, g, s⟩ ⟨f', g', t⟩ h
   have hst : s = t := by
+    have hout (k : Fin (n + m + 1)) :
+        (f (s.left k), g (s.right k)) =
+          (f' (t.left k), g' (t.right k)) := by
+      exact congrArg (fun z : RankedFlag (P × Q) (n + m) ↦ z k) h
+    have hleftMove (k : Fin (n + m)) :
+        s.left k.castSucc ≠ s.left k.succ ↔
+          t.left k.castSucc ≠ t.left k.succ := by
+      rw [← f.injective.ne_iff, ← f'.injective.ne_iff]
+      have h₀ := congrArg Prod.fst (hout k.castSucc)
+      have h₁ := congrArg Prod.fst (hout k.succ)
+      change f (s.left k.castSucc) = f' (t.left k.castSucc) at h₀
+      change f (s.left k.succ) = f' (t.left k.succ) at h₁
+      rw [h₀, h₁]
+    have hcoords : ∀ k : Fin (n + m + 1),
+        s.left k = t.left k ∧ s.right k = t.right k := by
+      intro k
+      induction k using Fin.induction with
+      | zero => exact ⟨s.left_zero.trans t.left_zero.symm,
+          s.right_zero.trans t.right_zero.symm⟩
+      | succ k ih =>
+          rcases s.step k with hs | hs <;> rcases t.step k with ht | ht
+          · constructor
+            · apply Fin.ext
+              rw [Fin.covBy_iff, Nat.covBy_iff_add_one_eq] at hs ht
+              have hi := congrArg Fin.val ih.1
+              omega
+            · exact hs.2.symm.trans (ih.2.trans ht.2)
+          · exact False.elim ((hleftMove k).mp hs.1.ne ht.2)
+          · exact False.elim ((hleftMove k).mpr ht.1.ne hs.2)
+          · constructor
+            · exact hs.2.symm.trans (ih.1.trans ht.2)
+            · apply Fin.ext
+              rw [Fin.covBy_iff, Nat.covBy_iff_add_one_eq] at hs ht
+              have hi := congrArg Fin.val ih.2
+              omega
     apply ShufflePath.ext
-    · intro k
-      have hk := congrArg
-        (fun z : RankedFlag (P × Q) (n + m) ↦
-          grade (Fin (n + 1)) (z k).1) h
-      change grade (Fin (n + 1)) (f (s.left k)) =
-        grade (Fin (n + 1)) (f' (t.left k)) at hk
-      simpa only [f.grade_apply, f'.grade_apply] using hk
-    · intro k
-      have hk := congrArg
-        (fun z : RankedFlag (P × Q) (n + m) ↦
-          grade (Fin (m + 1)) (z k).2) h
-      change grade (Fin (m + 1)) (g (s.right k)) =
-        grade (Fin (m + 1)) (g' (t.right k)) at hk
-      simpa only [g.grade_apply, g'.grade_apply] using hk
+    · exact fun k ↦ (hcoords k).1
+    · exact fun k ↦ (hcoords k).2
   subst t
   have hf : f = f' := by
     apply RankedFlag.ext

@@ -302,9 +302,7 @@ theorem rankedFlag_product_choose_lower_bound
     {P : Type u} {Q : Type v}
     [PartialOrder P] [BoundedOrder P] [Finite P]
     [PartialOrder Q] [BoundedOrder Q] [Finite Q]
-    {n m : ℕ}
-    [GradeBoundedOrder (Fin (n + 1)) P]
-    [GradeBoundedOrder (Fin (m + 1)) Q] :
+    {n m : ℕ} :
     Nat.card (RankedFlag P n) * Nat.card (RankedFlag Q m) *
         Nat.choose (n + m) n ≤
       Nat.card (RankedFlag (P × Q) (n + m)) := by

@@ -39,6 +39,17 @@ instance {P : Type u} [PartialOrder P] [BoundedOrder P] {n : ℕ} :
   simp only [mk.injEq]
   exact funext h
 
+/-- A saturated ranked flag is strictly increasing. -/
+theorem RankedFlag.strictMono {P : Type u} [PartialOrder P] [BoundedOrder P]
+    {n : ℕ} (f : RankedFlag P n) : StrictMono f :=
+  Fin.strictMono_iff_lt_succ.mpr fun k ↦ (f.covBy_succ k).lt
+
+/-- In particular, distinct ranks of a saturated flag contain distinct
+elements. -/
+theorem RankedFlag.injective {P : Type u} [PartialOrder P] [BoundedOrder P]
+    {n : ℕ} (f : RankedFlag P n) : Function.Injective f :=
+  f.strictMono.injective
+
 noncomputable instance instFiniteRankedFlag {P : Type u}
     [PartialOrder P] [BoundedOrder P] [Finite P] {n : ℕ} :
     Finite (RankedFlag P n) :=
@@ -133,6 +144,47 @@ def RankedFlag.toFlag (f : RankedFlag P n) : Flag P :=
 omit [GradeBoundedOrder (Fin (n + 1)) P] in
 theorem RankedFlag.mem_toFlag_iff (f : RankedFlag P n) (x : P) :
     x ∈ f.toFlag ↔ ∃ k, f k = x := Iff.rfl
+
+omit [GradeBoundedOrder (Fin (n + 1)) P] in
+/-- A saturated sequence is determined by its range.  Thus forgetting the
+rank indexing is injective even without an ambient grading. -/
+theorem RankedFlag.toFlag_injective : Function.Injective
+    (RankedFlag.toFlag : RankedFlag P n → Flag P) := by
+  intro f g h
+  apply RankedFlag.ext
+  intro k
+  induction k using Fin.induction with
+  | zero => exact f.map_zero.trans g.map_zero.symm
+  | succ k ih =>
+      have hfmem : f k.succ ∈ g.toFlag := by
+        rw [← h]
+        exact ⟨k.succ, rfl⟩
+      obtain ⟨j, hj⟩ := (g.mem_toFlag_iff (f k.succ)).mp hfmem
+      have hkj : k.succ ≤ j := by
+        apply Fin.mk_le_mk.mpr
+        by_contra hnot
+        have hjk : j ≤ k.castSucc := Fin.mk_le_mk.mpr (by omega)
+        have hvalues : g j ≤ g k.castSucc := g.strictMono.monotone hjk
+        rw [hj, ← ih] at hvalues
+        exact (not_le_of_gt (f.covBy_succ k).lt) hvalues
+      have hgf : g k.succ ≤ f k.succ := by
+        rw [← hj]
+        exact g.strictMono.monotone hkj
+      have hgmem : g k.succ ∈ f.toFlag := by
+        rw [h]
+        exact ⟨k.succ, rfl⟩
+      obtain ⟨i, hi⟩ := (f.mem_toFlag_iff (g k.succ)).mp hgmem
+      have hki : k.succ ≤ i := by
+        apply Fin.mk_le_mk.mpr
+        by_contra hnot
+        have hik : i ≤ k.castSucc := Fin.mk_le_mk.mpr (by omega)
+        have hvalues : f i ≤ f k.castSucc := f.strictMono.monotone hik
+        rw [hi, ih] at hvalues
+        exact (not_le_of_gt (g.covBy_succ k).lt) hvalues
+      have hfg : f k.succ ≤ g k.succ := by
+        rw [← hi]
+        exact f.strictMono.monotone hki
+      exact le_antisymm hfg hgf
 
 /-- The grades along a saturated ranked flag are exactly its indices. -/
 theorem RankedFlag.grade_apply (f : RankedFlag P n) :
