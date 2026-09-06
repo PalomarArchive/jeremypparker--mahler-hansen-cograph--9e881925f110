@@ -1,0 +1,12 @@
+{
+  "challenge_module": "ThreeDChallenge",
+  "solution_module": "ThreeDSolution",
+  "theorem_names": [
+    "HansenCograph.hansen_cograph_three_pow"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

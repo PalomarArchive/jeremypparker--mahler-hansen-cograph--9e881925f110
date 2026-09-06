@@ -4,12 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeremy P Parker
 -/
 import MahlerChallenge
-import ThreeDChallenge
 
 /-!
-# Palomar challenge aggregate
+# Palomar challenge entry point
 
-This entry point imports the Mahler and `3^d` challenge files.  The full-flag
-challenge remains a separate entry point because its geometric imports and the
-Mahler challenge currently define overlapping public names.
+The canonical `comparator.json` entry is the Mathlib-only Mahler statement.
+The `3^d` and full-flag statements are deliberately separate modules, each
+with its own comparator configuration, because their statement-side object
+definitions must not be imported together under the same public names.
 -/

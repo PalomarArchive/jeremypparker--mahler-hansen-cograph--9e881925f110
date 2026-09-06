@@ -1,0 +1,14 @@
+{
+  "challenge_module": "FullFlagChallenge",
+  "solution_module": "FullFlagSolution",
+  "theorem_names": [
+    "HansenCograph.HansenCombinatorialFace.hansen_cograph_full_flag_portal_decomposition",
+    "HansenCograph.HansenCombinatorialFace.hansen_cograph_full_flag_interval_decomposition",
+    "HansenCograph.HansenCombinatorialFace.hansen_cograph_join_portal_interval_sum_reindex"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
