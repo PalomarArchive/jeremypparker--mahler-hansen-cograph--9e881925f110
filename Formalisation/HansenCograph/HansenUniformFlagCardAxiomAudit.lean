@@ -1,0 +1,10 @@
+import Formalisation.HansenCograph.HansenUniformFlagCard
+
+#print axioms HansenCograph.SingletonFace.fullFlag_card_four
+#print axioms HansenCograph.UniformFlagCard.hansenSingleton
+#print axioms HansenCograph.HansenCombinatorialFace.portalIntervalFlag_card_add_one
+#print axioms HansenCograph.HansenCombinatorialFace.card_of_mem_joinPortal
+#print axioms HansenCograph.HansenCombinatorialFace.positivePortalFlag_card_join
+#print axioms HansenCograph.UniformFlagCard.hansenJoin
+#print axioms HansenCograph.Cotree.uniformFlagCard_eval_order
+#print axioms HansenCograph.Cotree.uniformFlagCard_eval
