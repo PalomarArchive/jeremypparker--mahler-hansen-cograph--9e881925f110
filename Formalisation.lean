@@ -11,6 +11,8 @@ import Formalisation.HansenCograph.HansenFaceJoin
 import Formalisation.HansenCograph.HansenFaceState
 import Formalisation.HansenCograph.HansenJoinIntervalFlagLowerBound
 import Formalisation.HansenCograph.HansenUniformFlagCard
+import Formalisation.HansenCograph.HansenPortalJoinLayer
+import Formalisation.HansenCograph.RankedFlagDiamondSwitch
 import Formalisation.HansenCograph.PortalPolynomialNormalizedCorrelation
 import Formalisation.HansenCograph.ProductFlagShuffleEquiv
 import Formalisation.HansenCograph.ShufflePathExact
