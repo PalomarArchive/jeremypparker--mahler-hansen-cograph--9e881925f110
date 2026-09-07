@@ -10,13 +10,14 @@ import Formalisation.HansenCograph.HansenFaceDuality
 import Formalisation.HansenCograph.HansenFaceJoin
 import Formalisation.HansenCograph.HansenFaceState
 import Formalisation.HansenCograph.HansenJoinIntervalFlagLowerBound
-import Formalisation.HansenCograph.PortalPolynomialCorrelation
+import Formalisation.HansenCograph.PortalPolynomialNormalizedCorrelation
 
 /-!
 # Formalisation library root
 
 The public library root exports the kernel-checked cograph Mahler development,
 the realized cotree `3^d` face-count theorem, and the checked full-flag
-interval and portal-polynomial layers.  The challenge/solution entry points
-remain explicit imports until their geometric endpoint is complete.
+interval, portal-polynomial, beta-normalization, and normalized-correlation
+layers.  The challenge/solution entry points remain explicit imports until
+their geometric endpoint is complete.
 -/
