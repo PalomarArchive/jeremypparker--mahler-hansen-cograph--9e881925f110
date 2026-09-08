@@ -1,0 +1,9 @@
+import Formalisation.HansenCograph.HansenPortalPolynomialComplete
+
+#print axioms HansenCograph.HansenCombinatorialFace.hansenPortalVector_singleton_zero
+#print axioms HansenCograph.HansenCombinatorialFace.hansenPortalVector_singleton_one
+#print axioms HansenCograph.PortalPolynomialConstant.join
+#print axioms HansenCograph.hansenFullFlagRatio_join_eq_of_portalPolynomialConstant
+#print axioms HansenCograph.Cotree.portalPolynomialConstant_extremal
+#print axioms HansenCograph.Cotree.hansenFullFlagRatio_sum_eq_of_eval_eq_bot
+#print axioms HansenCograph.Cotree.hansenFullFlagRatio_eq_one_of_isThreshold

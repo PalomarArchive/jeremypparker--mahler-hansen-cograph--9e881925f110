@@ -1,0 +1,8 @@
+import Formalisation.HansenCograph.HansenFullFlagEquality
+
+#print axioms HansenCograph.Cotree.isThreshold_of_hansenFullFlagRatio_eq_one
+#print axioms HansenCograph.Cotree.hansenFullFlagRatio_eq_one_iff_isThreshold
+#print axioms HansenCograph.hansenFullFlagRatio_eq_one_iff_fullFlagCount_eq
+#print axioms HansenCograph.Cotree.hansenFullFlagCount_eq_iff_isThreshold
+#print axioms HansenCograph.hansen_cograph_fullFlagRatio_eq_one_iff_isThresholdGraph
+#print axioms HansenCograph.hansen_cograph_fullFlagCount_eq_iff_isThresholdGraph

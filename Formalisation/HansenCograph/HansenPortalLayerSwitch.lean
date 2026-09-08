@@ -73,6 +73,16 @@ private noncomputable def sourceRankedFlag
     have h := hG (markedOfPortalCode G c.1).1.2
     omega)
 
+/-- The full flag underlying a portal-layer code, with its uniform rank
+indexing made explicit.  This public wrapper is useful for characterizing
+the image of the adjacent-layer switch. -/
+noncomputable def portalLayerRankedFlag
+    {G : SimpleGraph V} {n k : ℕ}
+    (hG : UniformFlagCard (HansenCombinatorialFace G) (n + 3))
+    (c : HansenPortalLayer G k) :
+    RankedFlag (HansenCombinatorialFace G) (n + 2) :=
+  sourceRankedFlag hG c
+
 private theorem sourceRankedFlag_toFlag
     {G : SimpleGraph V} {n k : ℕ}
     (hG : UniformFlagCard (HansenCombinatorialFace G) (n + 3))
@@ -80,6 +90,14 @@ private theorem sourceRankedFlag_toFlag
     (sourceRankedFlag hG c).toFlag = (markedOfPortalCode G c.1).1.2 := by
   unfold sourceRankedFlag
   apply Flag.toFlag_toRankedFlagOfCardEq
+
+@[simp] theorem portalLayerRankedFlag_toFlag
+    {G : SimpleGraph V} {n k : ℕ}
+    (hG : UniformFlagCard (HansenCombinatorialFace G) (n + 3))
+    (c : HansenPortalLayer G k) :
+    (portalLayerRankedFlag hG c).toFlag =
+      ((hansenPortalCodeEquiv G).symm c.1).1.2 :=
+  sourceRankedFlag_toFlag hG c
 
 private def switchSlot {n k : ℕ} (hk : k < n) : Fin (n + 1) :=
   ⟨k, by omega⟩
@@ -109,6 +127,27 @@ private theorem sourceRankedFlag_pred_eq
   dsimp only [f]
   simpa only [sourceRankedFlag_toFlag, predIndex,
     portalLayer_lower_card c] using hcard
+
+/-- In layer `k`, rank `k` of the reconstructed full flag is the lower
+endpoint of its marked portal. -/
+theorem portalLayerRankedFlag_portalLower_eq
+    {G : SimpleGraph V} {n k : ℕ}
+    (hG : UniformFlagCard (HansenCombinatorialFace G) (n + 3))
+    (c : HansenPortalLayer G k) (hk : k ≤ n) :
+    portalLayerRankedFlag hG c ⟨k, by omega⟩ = c.1.1.1.1.1 := by
+  let f := sourceRankedFlag hG c
+  have hmem : (markedOfPortalCode G c.1).1.1.1.1.1 ∈ f.toFlag := by
+    rw [sourceRankedFlag_toFlag hG c]
+    exact (markedOfPortalCode G c.1).2.1
+  have hfirst : f ⟨k, by omega⟩ =
+      (markedOfPortalCode G c.1).1.1.1.1.1 := by
+    apply RankedFlag.apply_eq_of_mem_of_card_restrictIic f
+      ⟨k, by omega⟩ _ hmem
+    have hcard := card_restrictIic_markedOfPortalCode G c.1
+    simpa only [f, sourceRankedFlag_toFlag,
+      portalLayer_lower_card c] using hcard
+  exact hfirst.trans (congrArg (fun p : HansenPortal G ↦ p.1.1.1)
+    (markedOfPortalCode_portal G c.1))
 
 private theorem sourceRankedFlag_middle_eq
     {G : SimpleGraph V} {n k : ℕ}
@@ -448,6 +487,53 @@ theorem hansenPortalLayerSwitch_injective
     · exact hsourceFlag
   apply Subtype.ext
   exact (hansenPortalCodeEquiv G).symm.injective hsourceMarked
+
+/-- Every flag in the image of the adjacent-layer switch has a
+positive-rooted middle face in the rank-two interval immediately below its
+portal upper endpoint.  A target flag for which both middle faces are
+neutral therefore witnesses failure of surjectivity. -/
+theorem hansenPortalLayerSwitch_has_rooted_middle
+    {G : SimpleGraph V} {n k : ℕ}
+    (hG : UniformFlagCard (HansenCombinatorialFace G) (n + 3))
+    (hSquare : PairedPositivePortalSquare G) (hk : k < n)
+    (c : HansenPortalLayer G k) :
+    ∃ F : RootedPos G,
+      (portalLayerRankedFlag hG
+          (hansenPortalLayerSwitch hG hSquare hk c)
+          ⟨k, by omega⟩) ⋖ F.1 ∧
+        F.1 ⋖ (hansenPortalLayerSwitch hG hSquare hk c).1.1.1.2.1 := by
+  let target := hansenPortalLayerSwitch hG hSquare hk c
+  have hmarked :
+      markedOfPortalCode G target.1 =
+        switchedMarkedPortalFlag hG hSquare c hk := by
+    exact (hansenPortalCodeEquiv G).symm_apply_apply _
+  have hflag :
+      (portalLayerRankedFlag hG target).toFlag =
+        (switchedRankedFlag hG hSquare c hk).toFlag := by
+    rw [portalLayerRankedFlag_toFlag]
+    exact congrArg (fun z : HansenPortalFlag G ↦ z.1.2) hmarked
+  have hranked :
+      portalLayerRankedFlag hG target =
+        switchedRankedFlag hG hSquare c hk :=
+    RankedFlag.toFlag_injective hflag
+  have hportal : target.1.1 = switchedPortal hG hSquare c hk := by
+    calc
+      target.1.1 = (markedOfPortalCode G target.1).1.1 :=
+        (markedOfPortalCode_portal G target.1).symm
+      _ = (switchedMarkedPortalFlag hG hSquare c hk).1.1 :=
+        congrArg (fun z : HansenPortalFlag G ↦ z.1.1) hmarked
+      _ = switchedPortal hG hSquare c hk := rfl
+  have hupper : target.1.1.1.2 = sourceSuccessor hG c hk := by
+    have h := congrArg (fun p : HansenPortal G ↦ p.1.2) hportal
+    simpa only [switchedPortal] using h
+  refine ⟨(markedOfPortalCode G c.1).1.1.1.2, ?_, ?_⟩
+  · change portalLayerRankedFlag hG target (predIndex hk) ⋖
+      (markedOfPortalCode G c.1).1.1.1.2.1
+    rw [hranked, switchedRankedFlag_pred_eq_source,
+      sourceRankedFlag_pred_eq]
+    exact (markedOfPortalCode G c.1).1.1.2
+  · rw [hupper]
+    exact sourcePortal_covBy_successor hG c hk
 
 /-- Adjacent portal-vector layers are nondecreasing whenever the paired
 positive portal-square property holds. -/
