@@ -121,15 +121,15 @@ namespace RankedFlag
 variable {P : Type u} [PartialOrder P] [BoundedOrder P]
 
 /-- The predecessor index of the switched middle entry. -/
-private def switchPredIndex {N : ℕ} (i : Fin N) : Fin (N + 2) :=
+def switchPredIndex {N : ℕ} (i : Fin N) : Fin (N + 2) :=
   ⟨i.1, by omega⟩
 
 /-- The index of the switched middle entry. -/
-private def switchMiddleIndex {N : ℕ} (i : Fin N) : Fin (N + 2) :=
+def switchMiddleIndex {N : ℕ} (i : Fin N) : Fin (N + 2) :=
   ⟨i.1 + 1, by omega⟩
 
 /-- The successor index of the switched middle entry. -/
-private def switchSuccIndex {N : ℕ} (i : Fin N) : Fin (N + 2) :=
+def switchSuccIndex {N : ℕ} (i : Fin N) : Fin (N + 2) :=
   ⟨i.1 + 2, by omega⟩
 
 theorem covBy_switchPred_middle {N : ℕ}
