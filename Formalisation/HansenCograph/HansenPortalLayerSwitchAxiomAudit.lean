@@ -1,0 +1,9 @@
+import Formalisation.HansenCograph.HansenPortalLayerSwitch
+
+open HansenCograph
+
+#print axioms HansenCombinatorialFace.hansenPortalLayerSwitch
+#print axioms HansenCombinatorialFace.hansenPortalLayerSwitch_injective
+#print axioms HansenCombinatorialFace.hansenPortalVector_le_succ
+#print axioms HansenCombinatorialFace.hansenPortalVector_cast_coeff_monotone
+#print axioms HansenCombinatorialFace.hansenPortalPolynomial_monotoneOn

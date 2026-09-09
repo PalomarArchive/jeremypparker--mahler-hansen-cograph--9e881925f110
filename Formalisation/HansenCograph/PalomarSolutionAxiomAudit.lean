@@ -1,0 +1,10 @@
+import MahlerSolution
+import ThreeDSolution
+import FullFlagSolution
+
+#print axioms hansen_cograph_mahler
+#print axioms hansen_cograph_mahler_eq_one_iff_threshold
+#print axioms HansenCograph.hansen_cograph_three_pow
+#print axioms HansenCograph.hansen_cograph_three_pow_eq_iff_threshold
+#print axioms HansenCograph.hansen_cograph_full_flag
+#print axioms HansenCograph.hansen_cograph_full_flag_eq_iff_threshold

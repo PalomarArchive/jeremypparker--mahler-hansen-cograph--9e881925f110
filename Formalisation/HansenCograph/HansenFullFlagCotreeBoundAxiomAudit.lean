@@ -1,0 +1,6 @@
+import Formalisation.HansenCograph.HansenFullFlagCotreeBound
+
+#print axioms HansenCograph.Cotree.portalPolynomialMonotone
+#print axioms HansenCograph.Cotree.hansenFullFlagRatio_ge_one
+#print axioms HansenCograph.Cotree.hansenFullFlagCount_ge
+#print axioms HansenCograph.hansen_cograph_fullFlagCount_ge

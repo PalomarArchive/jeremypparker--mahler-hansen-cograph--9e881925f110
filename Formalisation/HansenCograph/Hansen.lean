@@ -157,12 +157,14 @@ graph theorem.  For cographs, the cotree recursion gives a short direct proof:
 products and free sums are exchanged by antiblocking.
 -/
 
-private def StabAntiblockerCondition {X : Type*} [Fintype X]
+/-- Coordinate description of the antiblocker of a stable-set polytope. -/
+def StabAntiblockerCondition {X : Type*} [Fintype X]
     (G : SimpleGraph X) (y : X → ℝ) : Prop :=
   (∀ v, 0 ≤ y v) ∧
     ∀ s : Finset X, G.IsIndepSet (↑s : Set X) → ∑ v ∈ s, y v ≤ 1
 
-private def HasStabAntiblocker {X : Type*} [Fintype X] [DecidableEq X]
+/-- The complement stable-set polytope realizes this antiblocker. -/
+def HasStabAntiblocker {X : Type*} [Fintype X] [DecidableEq X]
     (G : SimpleGraph X) : Prop :=
   ∀ y : X → ℝ, StabAntiblockerCondition G y → y ∈ stab Gᶜ
 
@@ -341,7 +343,11 @@ private theorem hasStabAntiblocker_sum
     · simp
       field_simp
 
-private theorem cotree_hasStabAntiblocker_both :
+/--
+Cotree induction proves the stable-set antiblocker condition simultaneously
+for a cotree evaluation and its complement.
+-/
+theorem cotree_hasStabAntiblocker_both :
     ∀ T : Cotree,
       HasStabAntiblocker (Cotree.eval T) ∧
         HasStabAntiblocker (Cotree.eval T)ᶜ := by
@@ -404,6 +410,16 @@ private theorem stab_compl_subset_antiblockerCondition
       simp_rw [← Finset.mul_sum]
       nlinarith
 
+/--
+An antiblocker realization upgrades the elementary stable-set inclusion to an
+exact membership characterization.  This is the reusable dual interface for
+subsequent cotree and deletion arguments.
+-/
+theorem mem_stab_compl_iff_antiblockerCondition_of_hasStabAntiblocker
+    (G : SimpleGraph V) (hG : HasStabAntiblocker G) (y : V → ℝ) :
+    y ∈ stab Gᶜ ↔ StabAntiblockerCondition G y :=
+  ⟨stab_compl_subset_antiblockerCondition G, hG y⟩
+
 private theorem hasStabAntiblocker_iso
     {X : Type u} {Y : Type v}
     [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
@@ -432,17 +448,12 @@ private theorem hasStabAntiblocker_iso
     rw [e.toEquiv.apply_symm_apply]
   rwa [heq] at hy'
 
-private theorem hasStabAntiblocker_of_cograph (G : SimpleGraph V)
+/-- Every cograph satisfies the stable-set antiblocker condition. -/
+theorem hasStabAntiblocker_of_cograph (G : SimpleGraph V)
     (hG : IsCograph G) : HasStabAntiblocker G := by
   rcases hG with ⟨T, ⟨e⟩⟩
   exact hasStabAntiblocker_iso e.symm
     (cotree_hasStabAntiblocker_both T).1
-
-private theorem mem_stab_compl_iff_antiblockerCondition_of_cograph
-    (G : SimpleGraph V) (hG : IsCograph G) (y : V → ℝ) :
-    y ∈ stab Gᶜ ↔ StabAntiblockerCondition G y := by
-  exact ⟨stab_compl_subset_antiblockerCondition G,
-    hasStabAntiblocker_of_cograph G hG y⟩
 
 private def dot {X : Type*} [Fintype X] (p q : X → ℝ) : ℝ :=
   ∑ v, p v * q v
@@ -708,21 +719,27 @@ private theorem hansenPolar_reverse {X : Type*} [Fintype X] [DecidableEq X]
     rw [haq, hbrneg]
     linarith
 
-private def hansenPolarMap :
+/-- The linear map identifying the Hansen polar with the complementary Hansen body. -/
+def hansenPolarMap :
     (ℝ × (V → ℝ)) →ₗ[ℝ] (ℝ × (V → ℝ)) :=
   LinearMap.prodMap LinearMap.id ((-2 : ℝ) • LinearMap.id)
 
-private theorem hansen_polar_eq_image_of_cograph
-    (G : SimpleGraph V) (hG : IsCograph G) :
+/--
+The polar of a Hansen body is the image of the complementary Hansen body
+whenever the stable-set antiblocker condition holds.
+-/
+theorem hansen_polar_eq_image_of_hasStabAntiblocker
+    (G : SimpleGraph V) (hanti : HasStabAntiblocker G) :
     {y : ℝ × (V → ℝ) | ∀ x ∈ hansen G,
         x.1 * y.1 + dot x.2 y.2 ≤ 1} =
       hansenPolarMap '' hansen Gᶜ := by
-  let hanti := mem_stab_compl_iff_antiblockerCondition_of_cograph G hG
+  let hiff :=
+    mem_stab_compl_iff_antiblockerCondition_of_hasStabAntiblocker G hanti
   ext y
   constructor
   · intro hy
     let z : ℝ × (V → ℝ) := (y.1, fun v => -y.2 v / 2)
-    have hz : z ∈ hansen Gᶜ := hansenPolar_reverse G hanti y.1 y.2 hy
+    have hz : z ∈ hansen Gᶜ := hansenPolar_reverse G hiff y.1 y.2 hy
     refine ⟨z, hz, ?_⟩
     apply Prod.ext
     · rfl
@@ -730,7 +747,7 @@ private theorem hansen_polar_eq_image_of_cograph
       dsimp [z, hansenPolarMap]
       ring
   · rintro ⟨z, hz, rfl⟩
-    apply hansenPolar_forward G hanti z.1 (fun v => -2 * z.2 v)
+    apply hansenPolar_forward G hiff z.1 (fun v => -2 * z.2 v)
     convert hz using 1
     apply Prod.ext
     · rfl
@@ -750,14 +767,18 @@ private theorem hansen_volume_ne_top (G : SimpleGraph V) :
   exact ne_of_lt <| lt_of_le_of_lt (measure_mono hsub)
     isCompact_Icc.measure_lt_top
 
-private theorem polar_volume_toReal_of_cograph
-    (G : SimpleGraph V) (hG : IsCograph G) :
+/--
+The polar volume of a Hansen body under the stable-set antiblocker condition.
+This is the measure-theoretic half of the Hansen graph-ratio bridge.
+-/
+theorem polar_volume_toReal_of_hasStabAntiblocker
+    (G : SimpleGraph V) (hanti : HasStabAntiblocker G) :
     (volume {y : ℝ × (V → ℝ) | ∀ x ∈ hansen G,
         x.1 * y.1 + ∑ v : V, x.2 v * y.2 v ≤ 1}).toReal =
       (2 : ℝ) ^ Fintype.card V * (volume (hansen Gᶜ)).toReal := by
   change (volume {y : ℝ × (V → ℝ) | polarPoint G y}).toReal = _
   unfold polarPoint
-  rw [hansen_polar_eq_image_of_cograph G hG]
+  rw [hansen_polar_eq_image_of_hasStabAntiblocker G hanti]
   rw [Measure.volume_eq_prod ℝ (V → ℝ)]
   rw [Measure.addHaar_image_linearMap
     ((volume : Measure ℝ).prod (volume : Measure (V → ℝ)))
@@ -869,14 +890,16 @@ theorem N_eq_factorial_mul_volume_hansen_spec (G : SimpleGraph V) :
   rw [volume_hansen_spec, N_eq_two_factorial_mul_integral_q]
   ring
 
-/-- Hansen polarity identifies the geometric and graph-side ratios for cographs. -/
-theorem mahlerRho_hansen_eq_graphRho_of_cograph
-    (G : SimpleGraph V)
-    (hG : IsCograph G) :
+/--
+Hansen polarity identifies the geometric and graph-side ratios whenever the
+stable-set antiblocker condition holds.
+-/
+theorem mahlerRho_hansen_eq_graphRho_of_hasStabAntiblocker
+    (G : SimpleGraph V) (hanti : HasStabAntiblocker G) :
     mahlerRho (hansen G) = graphRho G := by
   have hvol := N_eq_factorial_mul_volume_hansen_spec G
   have hvolc := N_eq_factorial_mul_volume_hansen_spec Gᶜ
-  have hpolar := polar_volume_toReal_of_cograph G hG
+  have hpolar := polar_volume_toReal_of_hasStabAntiblocker G hanti
   have hv : (volume (hansen G)).toReal =
       N G / ((Fintype.card V + 1).factorial : ℝ) := by
     rw [hvol]
@@ -894,6 +917,14 @@ theorem mahlerRho_hansen_eq_graphRho_of_cograph
   dsimp
   rw [hpolar, hv, hvc, hpow]
   field_simp
+
+/-- Hansen polarity identifies the geometric and graph-side ratios for cographs. -/
+theorem mahlerRho_hansen_eq_graphRho_of_cograph
+    (G : SimpleGraph V)
+    (hG : IsCograph G) :
+    mahlerRho (hansen G) = graphRho G := by
+  exact mahlerRho_hansen_eq_graphRho_of_hasStabAntiblocker G
+    (hasStabAntiblocker_of_cograph G hG)
 
 end HansenPolytope
 

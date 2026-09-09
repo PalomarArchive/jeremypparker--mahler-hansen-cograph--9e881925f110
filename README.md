@@ -1,19 +1,34 @@
-# Proof of the Mahler conjecture for Hansen polytopes of cographs
+# Three sharp results for Hansen polytopes of cographs
 
-The Mahler conjecture says that the Mahler volume of a centrally symmetric convex body is always at least that of the hypercube of the same dimension.
+This repository formalizes three sharp lower bounds for Hansen polytopes of
+finite nonempty cographs. In every case equality holds exactly for threshold
+graphs:
 
-This repository proves that this is true for Hansen polytopes of cographs, with equality if and only if the graph is a threshold graph.
-For a threshold graph, the Hansen polytope is a Hanner polytope.
+- normalized Mahler volume is at least `1`;
+- the number of nonempty faces in dimension `d` is at least `3^d`;
+- the number of full flags in dimension `d` is at least `2^d d!`.
 
-The formalised proof was written mostly by GPT 5.6.
+## Palomar / Comparator entries
 
-The sharp Hansen-cograph Mahler theorem is recorded as an `original-proof`
-in `formalization.yaml`. A literature search for prior statements or proofs
-of the exact theorem is documented in
-[LITERATURE_SEARCH.md](LITERATURE_SEARCH.md). No prior proof was located;
-the originality claim is therefore made only to the author's knowledge
-after that search, not as an assertion of exhaustive priority.
+Each result has a small, standalone, Mathlib-only Challenge module and a
+separate proved Solution module. Each pair advertises exactly two declarations:
+the inequality and its sharp equality characterization.
 
+| Result | Challenge | Solution | Comparator configuration |
+| --- | --- | --- | --- |
+| Mahler | `MahlerChallenge.lean` | `MahlerSolution.lean` | `comparator.json` |
+| `3^d` | `ThreeDChallenge.lean` | `ThreeDSolution.lean` | `comparator-3d.json` |
+| Full flags | `FullFlagChallenge.lean` | `FullFlagSolution.lean` | `comparator-fullflag.json` |
+
+The `3^d` and full-flag statement files define the finite Hansen face lattice
+directly from the signed stable-set/clique vertex-facet incidence matrix. This
+keeps their trusted statement surfaces independent of the proof development.
+The Solution modules import the full formalization and prove declarations with
+exactly the same names and types.
+
+The cotree datatype starts from a one-vertex leaf, so the cograph hypotheses
+here exclude the null graph. The complete proof development is under
+`Formalisation/HansenCograph/`.
 
 This development also reuses Lean formalization written by Jonathan Ho.
 `PrekopaLeindlerBasic.lean`, `PrekopaLeindler.lean`, and

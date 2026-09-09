@@ -1,0 +1,5 @@
+import Formalisation.HansenCograph.RankedFlagRestrictionCard
+
+#print axioms HansenCograph.RankedFlag.prefixEquiv
+#print axioms HansenCograph.RankedFlag.card_restrictIic_apply
+#print axioms HansenCograph.RankedFlag.apply_eq_of_mem_of_card_restrictIic

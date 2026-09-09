@@ -1,0 +1,4 @@
+import ThreeDSolution
+
+#print axioms HansenCograph.hansen_cograph_three_pow
+#print axioms HansenCograph.hansen_cograph_three_pow_eq_iff_threshold

@@ -1,0 +1,8 @@
+import Formalisation.HansenCograph.HansenFullFlagJoinBound
+
+#print axioms HansenCograph.hansenFullFlagRatio_eq_portalVector_mass
+#print axioms HansenCograph.hansenFullFlagRatio_compl
+#print axioms HansenCograph.hansenFullFlagRatio_join_ge
+#print axioms HansenCograph.hansenFullFlagRatio_join_gt
+#print axioms HansenCograph.hansenFullFlagRatio_sum_ge
+#print axioms HansenCograph.hansenFullFlagRatio_sum_gt

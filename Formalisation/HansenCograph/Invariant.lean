@@ -762,7 +762,8 @@ private theorem nuInduced_joinFinset
   unfold nuInduced
   rw [nu_iso (inducedJoinFinsetIso A B s t), nu_join]
 
-private theorem qCoeff_sumFinset
+/-- Exact coefficient factorization for a disjoint union. -/
+theorem qCoeff_sumFinset
     (A : SimpleGraph V) (B : SimpleGraph W)
     (s : Finset V) (t : Finset W) :
     qCoeff (A ⊕g B) (sumFinset s t) = qCoeff A s * qCoeff B t := by
@@ -784,6 +785,46 @@ private theorem qCoeff_sumFinset
   rw [compl_sumFinset, card_sumFinset, Fintype.card_sum, hremaining,
     nuInduced_sumFinset, nuInduced_sumFinset,
     Finset.card_compl, Finset.card_compl,
+    hfac s.card t.card,
+    hfac (Fintype.card V - s.card) (Fintype.card W - t.card)]
+  have hs : (s.card.factorial : ℝ) ≠ 0 := by positivity
+  have ht : (t.card.factorial : ℝ) ≠ 0 := by positivity
+  have hsc : ((Fintype.card V - s.card).factorial : ℝ) ≠ 0 := by positivity
+  have htc : ((Fintype.card W - t.card).factorial : ℝ) ≠ 0 := by positivity
+  have hchoose (a b : ℕ) : (Nat.choose (a + b) a : ℝ) ≠ 0 := by
+    exact_mod_cast (Nat.ne_of_gt (Nat.choose_pos (by omega : a ≤ a + b)))
+  field_simp [hchoose]
+
+/--
+Exact coefficient transform for a graph join.  The two reciprocal binomial
+factors are the join kernel in the cotree section-array recurrence.
+-/
+theorem qCoeff_joinFinset
+    (A : SimpleGraph V) (B : SimpleGraph W)
+    (s : Finset V) (t : Finset W) :
+    qCoeff (A ⊗g B) (sumFinset s t) =
+      qCoeff A s * qCoeff B t /
+        ((Nat.choose (s.card + t.card) s.card : ℝ) *
+          (Nat.choose
+            ((Fintype.card V - s.card) + (Fintype.card W - t.card))
+            (Fintype.card V - s.card) : ℝ)) := by
+  classical
+  have hsle : s.card ≤ Fintype.card V := Finset.card_le_univ s
+  have htle : t.card ≤ Fintype.card W := Finset.card_le_univ t
+  have hremaining :
+      Fintype.card V + Fintype.card W - (s.card + t.card) =
+        (Fintype.card V - s.card) + (Fintype.card W - t.card) := by
+    omega
+  have hfac (a b : ℕ) :
+      (((a + b).factorial : ℕ) : ℝ) =
+        (Nat.choose (a + b) a : ℝ) * a.factorial * b.factorial := by
+    norm_cast
+    simpa using
+      (Nat.choose_mul_factorial_mul_factorial
+        (show a ≤ a + b by omega)).symm
+  unfold qCoeff
+  rw [compl_sumFinset, card_sumFinset, Fintype.card_sum, hremaining,
+    nuInduced_joinFinset, nuInduced_joinFinset,
     hfac s.card t.card,
     hfac (Fintype.card V - s.card) (Fintype.card W - t.card)]
   have hs : (s.card.factorial : ℝ) ≠ 0 := by positivity

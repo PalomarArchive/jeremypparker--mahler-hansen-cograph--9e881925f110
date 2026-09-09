@@ -1,0 +1,9 @@
+import Formalisation.HansenCograph.HansenPortalVector
+
+open HansenCograph
+
+#print axioms HansenCombinatorialFace.rootedUpperIntervalFlagEquiv
+#print axioms HansenCombinatorialFace.hansenPortalCodeEquiv
+#print axioms HansenCombinatorialFace.portalCode_card
+#print axioms HansenCombinatorialFace.portalLayerSigmaEquiv
+#print axioms HansenCombinatorialFace.hansenPositivePortalFlagCount_eq_sum_portalVector

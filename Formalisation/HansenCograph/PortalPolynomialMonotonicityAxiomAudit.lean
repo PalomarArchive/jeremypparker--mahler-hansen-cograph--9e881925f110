@@ -1,0 +1,6 @@
+import Formalisation.HansenCograph.PortalPolynomialMonotonicity
+
+open HansenCograph
+
+#print axioms portalPolynomial_hasDerivAt_succ
+#print axioms portalPolynomial_monotoneOn_of_coeff_monotone

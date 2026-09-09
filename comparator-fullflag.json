@@ -1,0 +1,13 @@
+{
+  "challenge_module": "FullFlagChallenge",
+  "solution_module": "FullFlagSolution",
+  "theorem_names": [
+    "HansenCograph.hansen_cograph_full_flag",
+    "HansenCograph.hansen_cograph_full_flag_eq_iff_threshold"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

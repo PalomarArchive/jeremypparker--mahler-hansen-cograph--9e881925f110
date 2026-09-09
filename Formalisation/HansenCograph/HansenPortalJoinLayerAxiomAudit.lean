@@ -1,0 +1,9 @@
+import Formalisation.HansenCograph.HansenPortalJoinLayer
+
+open HansenCograph
+
+#print axioms HansenCombinatorialFace.hansenJoinPortalShuffleEquiv
+#print axioms HansenCombinatorialFace.hansenJoinPortalLayerEquiv
+#print axioms HansenCombinatorialFace.hansenJoinFactorLayerEquiv
+#print axioms HansenCombinatorialFace.hansenPortalVector_join_eq_restrictedProductPortalCount
+#print axioms HansenCombinatorialFace.hansenPortalVector_join_cast_eq_portalShuffleConvolution
