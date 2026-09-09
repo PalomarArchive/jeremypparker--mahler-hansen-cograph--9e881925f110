@@ -1,279 +1,300 @@
-# Literature search for the Hansen-cograph Mahler theorem
+# Literature searches for three sharp Hansen-cograph theorems
 
-Search date: 2026-08-24
+- Mahler search completed: 2026-08-24
+- Face-count and full-flag searches completed: 2026-09-09
 
-## Claim investigated
+## Scope of the novelty claim
 
-For every finite cograph G, the normalized Mahler volume of its Hansen
-polytope is at least 1, with equality if and only if G is a threshold graph.
+This report records the literature searches supporting the three
+`original-proof` entries in `formalization.yaml`. The exact claims searched
+for are the following. If `G` is a finite nonempty cograph and `H(G)` is the
+Hansen polytope of its stable-set polytope, of dimension
+`d = |V(G)| + 1`, then:
 
-Equivalently, in dimension $n = |V(G)| + 1$,
+1. `vol(H(G)) vol(H(G)^polar) >= 4^d / d!`, with equality exactly when
+   `G` is threshold;
+2. `H(G)` has at least `3^d` nonempty faces, with equality exactly when
+   `G` is threshold;
+3. `H(G)` has at least `2^d d!` full flags, with equality exactly when
+   `G` is threshold.
 
-$$
-    \mathrm{vol}(H(G)) \mathrm{vol}(H(G)°) >= 4^n / n!,
-$$
+No earlier statement or proof of any of these exact all-cograph theorems was
+located. The designation `original-proof` therefore means *first presented
+here to the author's knowledge after the searches documented below*. It is
+not an assertion that any literature search is exhaustive.
 
-with equality exactly for threshold graphs.
+## Search method
 
-## Search strategy
+The 2026-08-24 Mahler search used Google Scholar and publisher, DOI, arXiv,
+thesis, and survey records. The 2026-09-09 extension searched arXiv, journal
+and publisher sites, general scholarly web indexes, the reference lists and
+forward-looking discussions in the closest papers, and recent results through
+that date. Exact titles, abstracts, theorem statements, and relevant sections
+were checked in the primary text wherever it was available.
 
-Google scholar was searched for combinations of the following terms:
+The principal query families were:
 
-- "Hansen polytope" cograph Mahler
-- "Hansen polytopes" cographs Mahler
-- "Hansen polytope" "Mahler conjecture"
-- "Hansen polytopes" "volume product"
-- cograph "Mahler conjecture" Hansen
-- threshold graph Mahler Hansen polytope
-- "Hansen polytope" "Hanner polytope" cograph
-- "Hansen polytopes of cographs"
+- `"Hansen polytope" cograph Mahler`, `"Hansen polytopes" volume product`,
+  `threshold graph Mahler Hansen polytope`;
+- `"Hansen polytope" cograph "3^d"`, `"Hansen polytopes of cographs"`,
+  `Kalai 3^d Hansen split cograph`;
+- `"Hansen polytope" cograph "full flag"`, `"Hansen polytopes" flags
+  threshold`, `Kalai flag conjecture Hansen`;
+- combinations of `Hansen`, `Hanner`, `cograph`, `P4-free`, `split graph`,
+  `threshold graph`, `unconditional`, `locally anti-blocking`, `twisted
+  prism`, `C-body`, and `stable-set polytope`.
 
-## Closest prior work
-### Freij–Henze–Schmitt–Ziegler (2013)
+Negative search results were checked against broad surveys and recent papers,
+but are used only as corroboration. The novelty assessment rests mainly on
+the scopes of the closest positive results.
 
-Ragnar Freij, Matthias Henze, Moritz W. Schmitt and Günter M. Ziegler, Face numbers of centrally symmetric polytopes produced from split graphs, Electronic Journal of Combinatorics 20(2) (2013), #P32, doi:10.37236/3315.
+## Essential class distinctions
 
-This is the closest prior source located.
+Three distinctions prevent superficially broader theorems from subsuming the
+results formalized here.
 
-The paper studies Hansen polytopes associated with split graphs and contains two results or discussions especially relevant to the present search.
+### Hansen polytopes and graph models of Hanner polytopes are different constructions
 
-Hanner characterization
+The Hansen polytope used here is the twisted prism
 
-Its Theorem 8 proves
+`H(G) = conv(({1} x STAB(G)) union ({-1} x -STAB(G)))`.
 
-$$
-H(G)\text{ is a Hanner polytope}
-\quad\Longleftrightarrow\quad
-G\text{ is a threshold graph}.
-$$
+It originates in Hansen's construction from independence systems.[^1] A
+different line of work associates a graph to the coordinate structure of an
+unconditional or Hanner polytope. Cographs occur in that second model as the
+graphs encoding Hanner recursion. This does **not** imply that applying the
+Hansen construction to a cograph produces a Hanner polytope. The exact
+Hansen-specific theorem is instead
 
-This is closely related to the equality case in the present formalization because Hanner polytopes have the conjecturally minimal symmetric Mahler volume.
+`H(G) is Hanner  <->  G is threshold`,
 
-It does not, however, establish that every non-threshold cograph has strictly larger Mahler volume, nor does it prove a Mahler lower bound for all cographs. The implication
+proved by Freij, Henze, Schmitt, and Ziegler.[^2]
 
-$$
-H(G)\text{ not Hanner}
-$$
+This distinction also matters in Sanyal--Winter and Chor: the cograph attached
+to an equality-case locally anti-blocking polytope encodes its Hanner
+structure; it is not the input graph in the Hansen stable-set construction.
 
-does not by itself give a strict Mahler inequality.
+### Split graphs and cographs overlap only in the threshold graphs
 
-Experimental Mahler-volume calculations
+Freij--Henze--Schmitt--Ziegler work with split graphs. Cographs are precisely
+the graphs with no induced four-vertex path `P4`. Their Corollary 17 observes
+that a split graph with no induced `P4` is threshold.[^2] Hence a graph that
+is both split and cograph is threshold. The all-split theorem and the
+all-cograph theorem are therefore not nested extensions of one another: their
+intersection is exactly the already-sharp threshold family.
 
-Section 5 is explicitly devoted to experimental results on related conjectures.
+### Locally anti-blocking polytopes and Hansen twisted prisms are different classes
 
-For a special family of split graphs built from an induced $P_4$ together with a threshold graph, the authors report computer calculations in dimensions up to 10 and give the formula
+The stable-set polytope is anti-blocking, but taking its Hansen twisted prism
+is not an operation that preserves the locally anti-blocking class. In the
+standard terminology it is the `C`-body
 
-$$
-\frac{4^d}{d!}
-\left(
-1+\frac{(d-4)!}{d!}
-\right).
-$$
+`C(K) = conv((K x {1}) union (-K x {-1}))`.
 
-They state that they expect the displayed formulas to hold in all relevant dimensions.
-
-This is computational evidence rather than an all-dimensional proof.
-
-Moreover, the family is built from $P_4$ and retains an induced $P_4$. It therefore lies outside the cograph class. Consequently these calculations neither state nor prove the theorem formalized in this repository.
-
-#### Assessment
-
-This paper supplies important background and a result used to understand the equality class, but no statement or proof of the all-cograph Mahler theorem was found in it.
-
-### Sanyal–Werner–Ziegler (2009)
-
-Raman Sanyal, Axel Werner and Günter M. Ziegler, On Kalai's Conjectures Concerning Centrally Symmetric Polytopes, Discrete & Computational Geometry 41 (2009), 183–198, doi:10.1007/s00454-008-9104-8.
-
-This paper studies centrally symmetric polytopes obtained from graphs, including Hansen polytopes associated with perfect and self-complementary graphs. Its primary concerns are Kalai-type face and flag conjectures.
-
-Hansen polytopes also appear as examples of centrally symmetric polytopes whose behavior is close to that of cubes/Hanner polytopes, making the paper relevant to the surrounding Mahler context.
-
-No theorem asserting the symmetric Mahler inequality for Hansen polytopes of all cographs, and no cograph/threshold equality theorem of the form investigated here, was located.
-
-### Faifman–Vernicos–Walsh (2025)
-
-Dmitry Faifman, Constantin Vernicos and Cormac Walsh, Volume growth of Funk geometry and the flags of polytopes, Geometry & Topology 29 (2025), 3773–3811, doi:10.2140/gt.2025.29.3773 .
-
-This is useful because it is recent literature that simultaneously engages with:
-
-the Mahler conjecture;
-Hanner polytopes;
-combinatorial extremal questions for polytopes; and
+Artstein-Avidan, Sadovsky, and Sanyal explicitly distinguish `C`-bodies from
+locally anti-blocking bodies: the `C`-bodies are not in general locally
+anti-blocking, although they share some structural properties. In their
+interpolating family `C_lambda(K)`, the `lambda = 0` member is locally
+anti-blocking while `lambda = 1` is the `C`-body.[^3] Consequently the recent
+locally anti-blocking `3^d` and flag theorems do not automatically apply to
 Hansen polytopes.
 
-The paper develops a Funk-geometric framework interpolating between Mahler-type volume questions and flag-enumeration questions.
+## Search 1: sharp Mahler bound
+
+### Closest direct source: Freij--Henze--Schmitt--Ziegler (2013)
+
+Theorem 8 proves that `H(G)` is Hanner exactly for threshold `G`.[^2] This is
+the relevant equality-class background, since Hanner polytopes attain the
+conjectured symmetric Mahler minimum. It does not prove that a nonthreshold
+cograph has strictly larger Mahler volume, nor a Mahler lower bound for all
+cographs.
+
+Section 5 gives computer calculations, only through dimension 10, for the
+special split-graph family obtained by adjoining a threshold graph to an
+induced `P4`. It reports
+
+`vol(H(G_d)) vol(H(G_d)^polar)
+   = (4^d / d!) (1 + (d-4)! / d!)`
 
-In its discussion of examples close to Hanner polytopes, it explicitly refers to Hansen polytopes of split graphs and cites Freij–Henze–Schmitt–Ziegler . The authors describe those examples as being only slightly worse than Hanner polytopes with respect to several extremal conjectures, including the Mahler conjecture.
+and says that the formula is expected in all dimensions.[^2] This is finite
+experimental evidence, not an all-dimensional theorem. Moreover, the
+retained induced `P4` puts this family outside the cographs.
 
-No all-cograph Hansen-polytope Mahler theorem is stated there. In particular, this recent discussion still points back to the split-graph work of Freij et al. rather than citing a theorem establishing the cograph result investigated here.
+### Other Hansen-polytope sources
 
-This is not proof that no such result exists elsewhere, but it is useful corroborating evidence about the state of the directly related literature as of 2025.
+- Hansen (1977) supplies the foundational independence-system construction
+  and facet theory, not the cograph Mahler theorem.[^1]
+- Sanyal--Werner--Ziegler (2009) use perfect-graph Hansen polytopes to study
+  and refute stronger face/flag conjectures. They describe the examples as
+  interesting for Mahler but prove no all-cograph volume-product result.[^4]
+- Chappell's thesis studies twisted prisms and Hansen polytopes, including the
+  two-level/perfect-graph relationship, but no cograph Mahler lower bound or
+  threshold equality theorem was located.[^5]
+- Aprile--Cevallos--Faenza prove a vertex--facet product inequality for
+  Hansen polytopes. That is a face-number product, not the polar volume
+  product.[^6]
 
-## Other literature specifically concerning Hansen polytopes
-### Hansen (1977)
+### Hanner, unconditional, and general Mahler sources
 
-A. B. Hansen, On a certain class of polytopes associated with independence systems, Mathematica Scandinavica 41 (1977), 225–241, doi:10.7146/math.scand.a-11716 .
+Reisner's sharp unconditional result and the graph representation of
+Hanner/CL spaces were screened carefully.[^7] They do not cover the
+non-Hanner Hansen polytopes arising from nonthreshold cographs. Kim's local
+minimality theorem near Hanner polytopes likewise does not state the discrete
+all-cograph theorem.[^8]
 
-This is foundational literature for the graph/independence-system construction underlying Hansen polytopes.
+The survey by Fradelizi, Meyer, and Zvavitch was checked as a broad account of
+known Mahler cases; no Hansen-cograph result was located.[^9] The 2025 paper
+of Faifman, Vernicos, and Walsh is particularly useful recent corroboration:
+when discussing Hansen examples close to the Mahler and flag minima, it still
+points specifically to the split-graph computations of Freij et al.[^10]
 
-It predates the modern formulation of the result investigated here and does not contain the all-cograph Mahler inequality with threshold equality characterization.
+### Mahler assessment
 
-It is relevant as the origin of the polytope construction, not as a source of the principal theorem.
+No earlier proof or statement of the sharp Mahler inequality for every Hansen
+polytope of a cograph, including the threshold equality characterization, was
+located in the 2026-08-24 search.
 
-### Chappell (2015)
+## Search 2: sharp `3^d` face-count bound
 
-Thomas Chappell, Twisted Prisms of Order Polytopes, Master's thesis, Freie Universität Berlin, 2015 .
+### Closest direct source: the split-graph theorem
 
-The thesis studies twisted prisms and includes a chapter on Hansen polytopes, viewed as twisted prisms of independent-set polytopes.
+Freij--Henze--Schmitt--Ziegler is the decisive prior result. For a split graph
+on `d-1` vertices, Theorem 15 proves
 
-A principal result in that discussion is:
+`s(H(G)) = 3^d + p_G(C,S)`,
 
-$$
-H(G)\text{ is two-level}
-\quad\Longleftrightarrow\quad
-G\text{ is perfect}.
-$$
+where `p_G(C,S)` is a nonnegative combinatorial count. Corollary 17 sharpens
+this to `s(H(G)) = 3^d + 16 l` and proves `l = 0` exactly for threshold
+graphs.[^2]
 
-The thesis discusses Hanner and weak-Hanner phenomena and mentions the Mahler conjecture as motivation for studying such classes.
+Thus the inequality and equality statement were already known for **split**
+graphs. They were not stated for cographs. By the class-intersection fact
+above, the split result reaches the cograph class only on threshold graphs,
+where equality was already known because `H(G)` is Hanner. It supplies no
+inequality for nonthreshold cographs such as nonsplit disjoint-union/join
+constructions.
 
-However:
+### Recent broader `3^d` classes
 
-no result for cographs was located;
-no threshold-graph equality characterization of Mahler volume was located;
-no Mahler-volume lower bound for Hansen polytopes was located.
+Sanyal and Winter prove `s(P) >= 3^d` for every proper locally anti-blocking
+polytope, with equality exactly for generalized Hanner polytopes; the paper
+also gives the unconditional case.[^11] Chambers and Portnoy independently
+prove the inequality for polytopes invariant under reflection in `d`
+orthogonal hyperplanes, i.e. the unconditional setting.[^12]
 
-Thus the thesis is directly relevant Hansen-polytope background, but does not contain the theorem investigated here.
+Neither theorem states a result for Hansen polytopes of cographs. General
+Hansen twisted prisms are `C`-bodies rather than locally anti-blocking bodies,
+as explained above, and nonthreshold cograph Hansen polytopes are not Hanner
+or unconditional merely because their input graphs are cographs.
 
-### Aprile–Cevallos–Faenza (2018)
+The occurrence of cographs in Sanyal--Winter's equality proof does not close
+this gap. Their graph `G_P` is reconstructed from two-dimensional coordinate
+sections of a locally anti-blocking minimizer. Cograph structure there
+characterizes a generalized Hanner polytope; it is not a theorem about the
+Hansen polytope `H(G)` formed from `STAB(G)`.[^11]
 
-Manuel Aprile, Alfonso Cevallos and Yuri Faenza, On 2-Level Polytopes Arising in Combinatorial Settings, SIAM Journal on Discrete Mathematics 32(3) (2018), 1857–1886, doi:10.1137/17M1116684 .
+### Older and recent status checks
 
-This paper contains a section specifically on Hansen polytopes and proves an extremal inequality for them.
+Sanyal--Werner--Ziegler formulate the `3^d` conjecture and use Hansen
+polytopes as examples, but their Hansen results refute stronger conjectures B
+and C rather than proving conjecture A for all cographs.[^4] A recent 2026
+paper on related reflexive Cayley/Hansen constructions still cites only the
+split-graph result when stating what is known for Hansen polytopes.[^13]
 
-For a (d)-dimensional Hansen polytope in the class considered, the relevant quantity is
+### `3^d` assessment
 
-$$
-f_0(P) f_{d-1}(P),
-$$
+No earlier proof or statement of the `3^d` nonempty-face bound for every
+Hansen polytope of a cograph, with equality exactly for threshold graphs, was
+located in the search completed 2026-09-09. The closest direct theorem is the
+incomparable split-graph result of 2013; the closest broad modern theorem is
+for a geometric class that does not contain general Hansen `C`-bodies.
 
-the product of the number of vertices and number of facets. The authors prove a bound of the form
+## Search 3: sharp full-flag bound
 
-$$
-f_0(P)f_{d-1}(P)\le d,2^{d+1},
-$$
+### Closest direct Hansen evidence: finite computation for a special split family
 
-with an equality characterization for the corresponding extremal graph cases.
+Freij--Henze--Schmitt--Ziegler state Kalai's full-flag conjecture and examine
+the same family `G_d = P4` with an appended threshold graph. A complete
+computer enumeration for `d <= 10` gives
 
-This result can appear superficially close to the present theorem because it:
+`ff(H(G_d)) = 2^d d! (1 + 4 (d-4)! / d!)`.
 
-concerns Hansen polytopes;
-is an extremal product inequality; and
-has an equality characterization.
+They explicitly call this experimental evidence and say they expect the
+formula in all dimensions.[^2] They do not prove the flag conjecture for all
+split graphs, all cographs, or even this special family in arbitrary
+dimension. The examples again contain an induced `P4`, so are not cographs.
 
-It is nevertheless a different invariant. It concerns face numbers, not
+Sanyal--Werner--Ziegler study flag-vector conjectures and Hansen examples, but
+their results concern stronger conjectures that fail. No `2^d d!` theorem
+for the Hansen-cograph class was found there.[^4]
 
-$$
-\operatorname{vol}(P)\operatorname{vol}(P^\circ).
-$$
+### Recent full-flag theorems for other geometric classes
 
-No Mahler-volume theorem for all cographs was located in the paper.
+Faifman--Vernicos--Walsh prove
 
-### Aprile (2018 thesis)
+`|Flags(P)| >= 2^d d!`
 
-Manuel Francesco Aprile, On some problems related to 2-level polytopes, PhD thesis no. 9025, EPFL, 2018 .
+for unconditional polytopes. Their limiting argument does not retain a full
+equality characterization, although they derive a necessary condition.[^10]
 
-The thesis contains the same Hansen-polytope line of work as the Aprile–Cevallos–Faenza paper. In particular, it gives the vertex/facet product inequality for Hansen polytopes of perfect graphs.
+Chor subsequently proves the bound for all proper locally anti-blocking
+polytopes and characterizes equality by generalized Hanner polytopes.[^14]
+This is the closest broad theorem and was checked in full, including its
+definition of locally anti-blocking and the role of cographs in its equality
+proof. It does not mention Hansen polytopes. As with the `3^d` result, its
+cograph is the coordinate-section graph of an equality-case polytope, not the
+graph fed into Hansen's stable-set twisted prism. The `C`-body distinction
+therefore remains decisive.
 
-The thesis itself identifies the relevant chapter as joint work with Cevallos and Faenza that appeared, with modifications, in the associated publications. It should therefore not be regarded as independent evidence for a different Mahler result.
+The 2025 Faifman--Vernicos--Walsh discussion of near-minimizers again points to
+Freij et al.'s split-graph experiments rather than to an all-Hansen or
+all-cograph flag theorem.[^10]
 
-No occurrence of a Mahler-volume theorem for Hansen polytopes of cographs was located.
+### Full-flag assessment
 
-## Hanner-polytope and cograph literature screened for possible overlap
-### Reisner (1987)
+No earlier proof or statement of the `2^d d!` full-flag bound for every Hansen
+polytope of a cograph, with equality exactly for threshold graphs, was located
+in the search completed 2026-09-09. The closest Hansen-specific work is a
+dimension-10 computation for a noncograph family. The strongest recent
+theorems apply to unconditional or locally anti-blocking polytopes, not to
+general Hansen twisted prisms.
 
-Shlomo Reisner, Minimal Volume-Product in Banach Spaces with a 1-Unconditional Basis, Journal of the London Mathematical Society s2-36(1) (1987), 126–136, doi:10.1112/jlms/s2-36.1.126 .
+## Search limitations and wording used in the metadata
 
-This is an important source for the symmetric Mahler problem in the unconditional setting. It establishes the sharp volume-product result for the relevant unconditional class, with Hanner-type extremizers.
+The searches covered the obvious terminology, the direct citation network,
+major relevant surveys, and publications/preprints visible through 2026-09-09.
+They cannot rule out an uncatalogued result, a theorem phrased in substantially
+different language, or an inaccessible source. For that reason the metadata
+does not claim absolute priority. Each entry says only that no prior theorem
+was located and that the proof is original to the author *to the author's
+knowledge after the documented search*.
 
-The present theorem is not an immediate instance of that result: Hansen polytopes of arbitrary cographs are not thereby shown to be unconditional or Hanner.
+## Sources
 
-In particular, Freij et al.  show that, within the Hansen-polytope construction, being Hanner is equivalent to the graph being threshold. The present theorem applies to the larger cograph class and requires a separate argument for its non-Hanner members.
+[^1]: A. B. Hansen, “On a certain class of polytopes associated with independence systems,” *Mathematica Scandinavica* 41 (1977), 225–241. [doi:10.7146/math.scand.a-11716](https://doi.org/10.7146/math.scand.a-11716).
 
-No result specifically asserting the Hansen-cograph theorem was located in Reisner's paper.
+[^2]: R. Freij, M. Henze, M. W. Schmitt, and G. M. Ziegler, “Face Numbers of Centrally Symmetric Polytopes Produced from Split Graphs,” *Electronic Journal of Combinatorics* 20(2) (2013), P32. [doi:10.37236/3315](https://doi.org/10.37236/3315); [arXiv:1201.5790](https://arxiv.org/abs/1201.5790). Relevant portions: Theorem 8, Theorem 15, Corollary 17, and Section 5.
 
-### Reisner (1991)
+[^3]: S. Artstein-Avidan, S. Sadovsky, and R. Sanyal, “Geometric Inequalities for Anti-Blocking Bodies,” *Communications in Contemporary Mathematics* 25(3) (2023), 2150113. [doi:10.1142/S0219199721501133](https://doi.org/10.1142/S0219199721501133); [arXiv:2008.10394](https://arxiv.org/abs/2008.10394). Relevant portions: introduction §1.2 and the `C_lambda(K)` construction.
 
-Shlomo Reisner, Certain Banach Spaces Associated with Graphs and CL-Spaces with 1-Unconditional Bases, Journal of the London Mathematical Society s2-43(1) (1991), 137–148, doi:10.1112/jlms/s2-43.1.137 .
+[^4]: R. Sanyal, A. Werner, and G. M. Ziegler, “On Kalai's Conjectures Concerning Centrally Symmetric Polytopes,” *Discrete & Computational Geometry* 41 (2009), 183–198. [doi:10.1007/s00454-008-9104-8](https://doi.org/10.1007/s00454-008-9104-8); [arXiv:0708.3661](https://arxiv.org/abs/0708.3661). Relevant portion: Section 5.
 
-Graph descriptions of Hanner/CL-type spaces can lead to cographs or (P_4)-free graph conditions.
-However, the graph associated with a Hanner body in this line of work is a representation of the body's recursive unconditional structure. It is not the Hansen construction obtained by taking the twisted prism of the stable-set polytope of the same graph.
+[^5]: T. Chappell, *Twisted Prisms of Order Polytopes*, master's thesis, Freie Universität Berlin, 2015.
 
-Accordingly, a correspondence between cographs and Hanner polytopes in this representation does not imply
+[^6]: M. Aprile, A. Cevallos, and Y. Faenza, “On 2-Level Polytopes Arising in Combinatorial Settings,” *SIAM Journal on Discrete Mathematics* 32(3) (2018), 1857–1886. [doi:10.1137/17M1116684](https://doi.org/10.1137/17M1116684).
 
-$$
-G\text{ cograph}\Longrightarrow H(G)\text{ Hanner}.
-$$
+[^7]: S. Reisner, “Minimal Volume-Product in Banach Spaces with a 1-Unconditional Basis,” *Journal of the London Mathematical Society* s2-36(1) (1987), 126–136, [doi:10.1112/jlms/s2-36.1.126](https://doi.org/10.1112/jlms/s2-36.1.126); and “Certain Banach Spaces Associated with Graphs and CL-Spaces with 1-Unconditional Bases,” *Journal of the London Mathematical Society* s2-43(1) (1991), 137–148, [doi:10.1112/jlms/s2-43.1.137](https://doi.org/10.1112/jlms/s2-43.1.137).
 
-Indeed, the latter implication would contradict the sharper Hansen-specific characterization in Freij et al. , where (H(G)) is Hanner exactly for threshold graphs.
+[^8]: J. Kim, “Minimal volume product near Hanner polytopes,” *Journal of Functional Analysis* 266 (2014), 2360–2402. [doi:10.1016/j.jfa.2013.08.008](https://doi.org/10.1016/j.jfa.2013.08.008).
 
-No prior statement of the theorem investigated here was located in this source.
+[^9]: M. Fradelizi, M. Meyer, and A. Zvavitch, “Volume Product,” 2023. [arXiv:2301.06131](https://arxiv.org/abs/2301.06131).
 
-### Kim (2014)
+[^10]: D. Faifman, C. Vernicos, and C. Walsh, “Volume growth of Funk geometry and the flags of polytopes,” *Geometry & Topology* 29 (2025), 3773–3811. [doi:10.2140/gt.2025.29.3773](https://doi.org/10.2140/gt.2025.29.3773); [arXiv:2306.09268](https://arxiv.org/abs/2306.09268). Relevant portions: Corollary 1.4 and §10.
 
-Jaegil Kim, Minimal volume product near Hanner polytopes, Journal of Functional Analysis 266 (2014), 2360–2402, doi:10.1016/j.jfa.2013.08.008 .
+[^11]: R. Sanyal and M. Winter, “Kalai's `3^d` conjecture for unconditional and locally anti-blocking polytopes,” *Proceedings of the American Mathematical Society* 153(1) (2025), 279–290. [doi:10.1090/proc/16909](https://doi.org/10.1090/proc/16909); [arXiv:2308.02909](https://arxiv.org/abs/2308.02909). Relevant portions: Theorems 3 and 4 and the minimizer graph in §4.
 
-Kim studies local minimality of the volume product around Hanner polytopes in Banach–Mazur distance.
+[^12]: G. R. Chambers and E. Portnoy, “A Note on Kalai's `3^d` Conjecture,” *Electronic Journal of Combinatorics* 33(3) (2026), P3.24. [doi:10.37236/13956](https://doi.org/10.37236/13956); [arXiv:2211.09215](https://arxiv.org/abs/2211.09215).
 
-The paper also uses graph representations of standard Hanner polytopes, making it relevant to searches involving the terms cograph, P4, Hanner, and Mahler.
+[^13]: A. Mori, K. Mori, and H. Ohsugi, “Facet Numbers of Non-Centrally Symmetric Reflexive Polytopes Arising from Posets,” *Discrete & Computational Geometry* (2026). [doi:10.1007/s00454-026-00879-x](https://doi.org/10.1007/s00454-026-00879-x).
 
-Again, these graphs encode Hanner polytopes and should not be confused with the graph input to the Hansen stable-set-polytope construction.
-
-The paper does not state a Mahler theorem for Hansen polytopes of all cographs.
-
-### Kincses (2016)
-
-János Kincses, On the Helly Dimension of Hanner Polytopes, in Convexity and Discrete Geometry Including Graph Theory, Springer Proceedings in Mathematics & Statistics 148 (2016), 145–154, doi:10.1007/978-3-319-28186-5_12 .
-
-This paper concerns the Helly dimension of Hanner polytopes and related sums.
-
-It was screened because searches for "Hansen polytope" frequently produce false positives involving the similarly named Hanner class.
-
-No Hansen-polytope, cograph Mahler-volume, or threshold-equality result relevant to the present theorem was located. It is therefore considered a terminology-related false positive rather than close prior work.
-
-## Other Mahler-volume literature screened
-### Alexander–Fradelizi–García-Lirola–Zvavitch (2021)
-
-Matthew Alexander, Matthieu Fradelizi, Luis C. García-Lirola and Artem Zvavitch, Geometry and volume product of finite dimensional Lipschitz-free spaces, Journal of Functional Analysis 280(4) (2021), 108849, doi:10.1016/j.jfa.2020.108849 .
-
-This paper studies Mahler volume products of polytopes associated with finite metric spaces.
-
-Its main convex bodies are unit balls of finite-dimensional Lipschitz-free spaces. It also discusses Hanner bodies and Hansen–Lima terminology.
-
-These are not Hansen polytopes obtained as twisted prisms of graph stable-set polytopes.
-
-No result establishing the all-cograph Hansen-polytope theorem was located.
-
-The paper is recorded because searches combining Hansen, Hanner, graphs/finite structures, and volume product can return it, and the terminological distinction is important.
-
-### Fradelizi–Meyer–Zvavitch (2023)
-
-Matthieu Fradelizi, Mathieu Meyer and Artem Zvavitch, Volume Product, arXiv:2301.06131 .
-
-This survey covers the Mahler volume-product problem, known special cases, Hanner polytopes, unconditional bodies, local minimality results, and related developments.
-
-It was checked as a broad survey capable of revealing standard or well-known prior results omitted from searches narrowly focused on Hansen polytopes.
-
-No discussion of Hansen polytopes or a Mahler theorem for cographs was located in the survey.
-
-This negative result is not by itself evidence of priority, but it supports the conclusion that the theorem investigated here is not a standard named result in the general Mahler literature.
-
-## Conclusion and limitation
-
-No previous statement or proof of the exact all-cograph theorem above
-was located in this search.
-
-Accordingly, this repository records the theorem as an `original-proof`
-in its Palomar metadata. This is a priority claim only to the extent
-supported by the search described above: it means that no prior result
-was found and that the theorem is first presented here to the author's
-knowledge. It is not a claim that the literature search is exhaustive.
+[^14]: A. Chor, “Kalai's flag conjecture for locally anti-blocking polytopes,” preprint, 2025. [arXiv:2507.22284](https://arxiv.org/abs/2507.22284). Relevant portion: Theorem 1.4 and the equality proof.
