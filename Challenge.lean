@@ -160,16 +160,25 @@ structure IncidenceClosedSet {A B : Type*} (inc : A → B → Prop) where
 instance {A B : Type*} (inc : A → B → Prop) :
     SetLike (IncidenceClosedSet inc) B where
   coe := IncidenceClosedSet.carrier
-  coe_injective X Y h := by cases X; cases Y; cases h; rfl
+  coe_injective A B h := by
+    cases A
+    cases B
+    cases h
+    rfl
+
+@[ext]
+theorem IncidenceClosedSet.ext {A B : Type*} {inc : A → B → Prop}
+    {X Y : IncidenceClosedSet inc} (h : (X : Set B) = Y) : X = Y :=
+  SetLike.coe_injective h
 
 /-- Face order is reverse inclusion of containing-facet sets. -/
 instance {A B : Type*} (inc : A → B → Prop) :
     PartialOrder (IncidenceClosedSet inc) where
   le X Y := (Y : Set B) ⊆ X
   le_refl _ := Set.Subset.rfl
-  le_trans _ _ _ hXY hYZ := hYZ.trans hXY
+  le_trans _ _ _ hXY hYZ := Set.Subset.trans hYZ hXY
   le_antisymm X Y hXY hYX :=
-    SetLike.coe_injective (Set.Subset.antisymm hYX hXY)
+    IncidenceClosedSet.ext (Set.Subset.antisymm hYX hXY)
 
 noncomputable instance {A B : Type*} [Finite B] (inc : A → B → Prop) :
     Fintype (IncidenceClosedSet inc) := Fintype.ofFinite _

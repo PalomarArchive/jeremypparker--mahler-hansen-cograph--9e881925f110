@@ -122,7 +122,7 @@ theorem IncidenceClosedSet.ext {inc : V → F → Prop}
 instance (inc : V → F → Prop) : PartialOrder (IncidenceClosedSet inc) where
   le A B := (B : Set F) ⊆ A
   le_refl _ := Set.Subset.rfl
-  le_trans _ _ _ hAB hBC := hBC.trans hAB
+  le_trans _ _ _ hAB hBC := Set.Subset.trans hBC hAB
   le_antisymm A B hAB hBA := IncidenceClosedSet.ext (Set.Subset.antisymm hBA hAB)
 
 /-- Transpose an incidence relation. -/
