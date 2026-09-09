@@ -93,7 +93,7 @@ transports; `qCoeff_sumFinset`; `qCoeff_joinFinset`; the cotree antiblocker
 and geometric bridge declarations; `graphRho_compl`; `graphRho_mul_le_sum`;
 `Cotree.graphRho_ge_one`; `cograph_graphRho_ge_one`;
 `hansen_cograph_mahler'`; the standard-threshold equality corollary; and the
-two public `MahlerSolution` endpoints. In particular, the report contains no
+two public Mahler endpoints in the unified `Solution` module. In particular, the report contains no
 `sorryAx` and no project-defined axiom.  The full ordered declaration list is
 kept in `HDA_PROVENANCE_EXPECTATIONS.md` and in the checked Lean source.
 

@@ -1,8 +1,7 @@
 name = "formalisation"
 version = "0.1.0"
 keywords = ["math"]
-defaultTargets = ["Formalisation", "MahlerChallenge", "MahlerSolution",
-  "ThreeDChallenge", "ThreeDSolution", "FullFlagChallenge", "FullFlagSolution"]
+defaultTargets = ["Formalisation", "Challenge", "Solution"]
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -19,22 +18,10 @@ rev = "v4.34.0-rc1"
 name = "Formalisation"
 
 [[lean_lib]]
-name = "MahlerChallenge"
+name = "Challenge"
 
 [[lean_lib]]
-name = "MahlerSolution"
-
-[[lean_lib]]
-name = "ThreeDChallenge"
-
-[[lean_lib]]
-name = "ThreeDSolution"
-
-[[lean_lib]]
-name = "FullFlagChallenge"
-
-[[lean_lib]]
-name = "FullFlagSolution"
+name = "Solution"
 
 [[lean_lib]]
 name = "GeneralFlagProductShuffleAxiomAudit"

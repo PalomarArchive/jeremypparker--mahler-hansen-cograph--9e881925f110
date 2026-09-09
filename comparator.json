@@ -1,9 +1,13 @@
 {
-  "challenge_module": "MahlerChallenge",
-  "solution_module": "MahlerSolution",
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
   "theorem_names": [
     "hansen_cograph_mahler",
-    "hansen_cograph_mahler_eq_one_iff_threshold"
+    "hansen_cograph_mahler_eq_one_iff_threshold",
+    "HansenCograph.hansen_cograph_three_pow",
+    "HansenCograph.hansen_cograph_three_pow_eq_iff_threshold",
+    "HansenCograph.hansen_cograph_full_flag",
+    "HansenCograph.hansen_cograph_full_flag_eq_iff_threshold"
   ],
   "permitted_axioms": [
     "propext",

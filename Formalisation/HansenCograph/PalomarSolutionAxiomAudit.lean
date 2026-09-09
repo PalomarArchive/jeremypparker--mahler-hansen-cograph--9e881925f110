@@ -1,6 +1,4 @@
-import MahlerSolution
-import ThreeDSolution
-import FullFlagSolution
+import Solution
 
 #print axioms hansen_cograph_mahler
 #print axioms hansen_cograph_mahler_eq_one_iff_threshold

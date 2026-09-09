@@ -237,7 +237,7 @@ alignment:
   statements:
     - source: "Original result: Mahler inequality for Hansen polytopes of cographs"
       lean: "hansen_cograph_mahler"
-      module: "MahlerChallenge"
+      module: "Challenge"
       status: "proved"
       note: >-
         For a finite graph G represented by a cotree, proves
@@ -246,7 +246,7 @@ alignment:
 
     - source: "Original result: equality characterization"
       lean: "hansen_cograph_mahler_eq_one_iff_threshold"
-      module: "MahlerChallenge"
+      module: "Challenge"
       status: "proved"
       note: >-
         Under the same cograph hypothesis, characterizes equality in the
@@ -254,7 +254,7 @@ alignment:
 
     - source: "Original result: 3^d nonempty-face inequality"
       lean: "HansenCograph.hansen_cograph_three_pow"
-      module: "ThreeDChallenge"
+      module: "Challenge"
       status: "proved"
       note: >-
         In dimension d = |V| + 1, the signed stable-set/clique incidence face
@@ -262,7 +262,7 @@ alignment:
 
     - source: "Original result: sharpness of the 3^d bound"
       lean: "HansenCograph.hansen_cograph_three_pow_eq_iff_threshold"
-      module: "ThreeDChallenge"
+      module: "Challenge"
       status: "proved"
       note: >-
         Characterizes equality in the 3^d nonempty-face bound exactly by the
@@ -270,7 +270,7 @@ alignment:
 
     - source: "Original result: 2^d d! full-flag inequality"
       lean: "HansenCograph.hansen_cograph_full_flag"
-      module: "FullFlagChallenge"
+      module: "Challenge"
       status: "proved"
       note: >-
         In dimension d = |V| + 1, the signed stable-set/clique incidence face
@@ -278,7 +278,7 @@ alignment:
 
     - source: "Original result: sharpness of the full-flag bound"
       lean: "HansenCograph.hansen_cograph_full_flag_eq_iff_threshold"
-      module: "FullFlagChallenge"
+      module: "Challenge"
       status: "proved"
       note: >-
         Characterizes equality in the 2^d d! full-flag bound exactly by the

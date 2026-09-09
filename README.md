@@ -8,23 +8,21 @@ graphs:
 - the number of nonempty faces in dimension `d` is at least `3^d`;
 - the number of full flags in dimension `d` is at least `2^d d!`.
 
-## Palomar / Comparator entries
+## Palomar / Comparator entry
 
-Each result has a small, standalone, Mathlib-only Challenge module and a
-separate proved Solution module. Each pair advertises exactly two declarations:
-the inequality and its sharp equality characterization.
+All three results share one standalone, Mathlib-only Challenge module and one
+proved Solution module. The pair advertises six declarations: one inequality
+and one sharp equality characterization for each result.
 
-| Result | Challenge | Solution | Comparator configuration |
+| Results | Challenge | Solution | Comparator configuration |
 | --- | --- | --- | --- |
-| Mahler | `MahlerChallenge.lean` | `MahlerSolution.lean` | `comparator.json` |
-| `3^d` | `ThreeDChallenge.lean` | `ThreeDSolution.lean` | `comparator-3d.json` |
-| Full flags | `FullFlagChallenge.lean` | `FullFlagSolution.lean` | `comparator-fullflag.json` |
+| Mahler, `3^d`, and full flags | `Challenge.lean` | `Solution.lean` | `comparator.json` |
 
-The `3^d` and full-flag statement files define the finite Hansen face lattice
+The Challenge defines the Hansen polytope and the finite Hansen face lattice
 directly from the signed stable-set/clique vertex-facet incidence matrix. This
-keeps their trusted statement surfaces independent of the proof development.
-The Solution modules import the full formalization and prove declarations with
-exactly the same names and types.
+keeps the trusted statement surface independent of the proof development. The
+Solution imports the full formalization and proves declarations with exactly
+the same names and types.
 
 The cotree datatype starts from a one-vertex leaf, so the cograph hypotheses
 here exclude the null graph. The complete proof development is under

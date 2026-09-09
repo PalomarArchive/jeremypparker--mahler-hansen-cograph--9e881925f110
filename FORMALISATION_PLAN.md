@@ -19,23 +19,17 @@ closed incidence faces injectively and order-reflectingly to exposed faces of
 the geometric Hansen polytope. A standalone theorem that every geometric
 exposed face is in that image is not part of the current development.
 
-## Palomar surfaces
+## Palomar surface
 
-The repository has exactly three Challenge/Solution pairs:
-
-- `MahlerChallenge.lean` / `MahlerSolution.lean`;
-- `ThreeDChallenge.lean` / `ThreeDSolution.lean`;
-- `FullFlagChallenge.lean` / `FullFlagSolution.lean`.
-
-Each Challenge has a Mathlib-only transitive import closure and advertises
-exactly two declarations: an inequality and its equality characterization.
-The corresponding Comparator configurations are `comparator.json`,
-`comparator-3d.json`, and `comparator-fullflag.json`.
+The repository has one `Challenge.lean` / `Solution.lean` pair. The Challenge
+has a Mathlib-only transitive import closure and advertises six declarations:
+an inequality and its equality characterization for each of the three theorem
+families. The corresponding Comparator configuration is `comparator.json`.
 
 ## Verification policy
 
 - Prefer `lake env lean <file>` for narrow checks while editing.
-- Run the six public modules and the axiom audits before committing packaging
+- Run the two public modules and the axiom audits before committing packaging
   changes.
 - Run `lake build` as the final repository-wide completion gate.
 - Lean is slow on the target computer; redirect long output to a log and allow

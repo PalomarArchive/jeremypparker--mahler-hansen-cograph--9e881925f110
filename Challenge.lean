@@ -7,30 +7,57 @@ import Mathlib.Combinatorics.SimpleGraph.Clique
 import Mathlib.Combinatorics.SimpleGraph.Sum
 import Mathlib.Data.SetLike.Fintype
 import Mathlib.Order.Preorder.Chain
+import Mathlib.Analysis.Convex.Hull
+import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
-# Challenge: the full-flag conjecture for Hansen polytopes of cographs
+# Challenge: three sharp bounds for Hansen polytopes of cographs
 
-For a graph `G`, the signed stable sets label the vertices of its Hansen
-polytope and the signed cliques label its facets. The closed sets of facet
-labels for this incidence relation form the reverse-inclusion ordered Hansen
-face lattice. A full flag is a maximal chain in this lattice.
+For a finite graph `G`, its Hansen polytope is the centrally symmetric twisted
+prism over its stable-set polytope. This file states three sharp results for
+cographs. In dimension `d = |V(G)| + 1`:
 
-For a graph on `n` vertices the Hansen polytope has dimension `d = n + 1`.
-The two declarations below state the sharp `2^d d!` full-flag lower bound for
-cographs and characterize equality by threshold graphs.
+* the normalized Mahler volume is at least one;
+* the number of nonempty faces is at least `3^d`;
+* the number of full flags is at least `2^d d!`.
 
-This statement file imports only Mathlib and contains only the definitions
-needed to state those two results.
+Equality in each result holds exactly for threshold graphs. The face and flag
+counts use the finite face lattice recovered from the signed stable-set/clique
+incidence relation of a Hansen polytope.
+
+This human-auditable statement file imports only Mathlib and contains only the
+definitions needed to state the six compared declarations.
 -/
 
-open Set
+open MeasureTheory Set
 
 universe u
 
 namespace HansenCograph
 
 variable {V : Type u} [Fintype V] [DecidableEq V]
+
+/-! ## Hansen polytopes -/
+
+/-- The `0`/`1` indicator vector of a finite vertex set. -/
+def indicator (s : Finset V) : V → ℝ :=
+  fun v => if v ∈ s then 1 else 0
+
+/-- Stable `0`/`1` vectors of `G`. -/
+def stableIndicators (G : SimpleGraph V) : Set (V → ℝ) :=
+  {x | ∃ s : Finset V,
+      G.IsIndepSet (↑s : Set V) ∧
+      x = indicator s}
+
+/-- The stable-set polytope `STAB(G)`. -/
+def stab (G : SimpleGraph V) : Set (V → ℝ) :=
+  convexHull ℝ (stableIndicators G)
+
+/-- The Hansen polytope `conv((1, STAB(G)) ∪ (-1, -STAB(G)))`. -/
+def hansen (G : SimpleGraph V) : Set (ℝ × (V → ℝ)) :=
+  convexHull ℝ
+    (((fun p : V → ℝ => ((1 : ℝ), p)) '' stab G) ∪
+     ((fun p : V → ℝ => ((-1 : ℝ), -p)) '' stab G))
 
 /-! ## Cographs and threshold graphs -/
 
@@ -71,6 +98,15 @@ def IsCograph (G : SimpleGraph V) : Prop :=
 /-- Threshold graphs in cotree language. -/
 def IsThresholdGraph (G : SimpleGraph V) : Prop :=
   ∃ T : Cotree, Cotree.IsThreshold T ∧ Nonempty (G ≃g Cotree.eval T)
+
+/-- The normalized Mahler ratio in dimension `|V| + 1`. -/
+noncomputable def mahlerRho (K : Set (ℝ × (V → ℝ))) : ℝ :=
+  let n := Fintype.card V + 1
+  let polarK : Set (ℝ × (V → ℝ)) :=
+    {y | ∀ x ∈ K,
+      x.1 * y.1 + ∑ v : V, x.2 v * y.2 v ≤ 1}
+  (n.factorial : ℝ) * (volume K).toReal * (volume polarK).toReal /
+    (4 : ℝ) ^ n
 
 /-! ## The finite Hansen face lattice -/
 
@@ -142,12 +178,45 @@ noncomputable instance {A B : Type*} [Finite B] (inc : A → B → Prop) :
 abbrev HansenCombinatorialFace (G : SimpleGraph V) :=
   IncidenceClosedSet (hansenLabelIncidence G)
 
+/-- Number of nonempty faces of the Hansen polytope. -/
+noncomputable def hansenNonemptyFaceCount (G : SimpleGraph V) : Nat :=
+  Fintype.card (HansenCombinatorialFace G) - 1
+
 noncomputable instance instFintypeHansenFlag (G : SimpleGraph V) :
     Fintype (Flag (HansenCombinatorialFace G)) := Fintype.ofFinite _
 
 /-- Number of full flags (maximal face chains) of the Hansen polytope. -/
 noncomputable def hansenFullFlagCount (G : SimpleGraph V) : Nat :=
   Fintype.card (Flag (HansenCombinatorialFace G))
+
+end HansenCograph
+
+open HansenCograph
+
+variable {V : Type u} [Fintype V] [DecidableEq V]
+
+/-- Sharp Mahler inequality for Hansen polytopes of cographs. -/
+theorem hansen_cograph_mahler
+    (G : SimpleGraph V) (hG : IsCograph G) :
+    1 ≤ mahlerRho (hansen G) := sorry
+
+/-- Equality in the Mahler bound holds exactly for threshold graphs. -/
+theorem hansen_cograph_mahler_eq_one_iff_threshold
+    (G : SimpleGraph V) (hG : IsCograph G) :
+    mahlerRho (hansen G) = 1 ↔ IsThresholdGraph G := sorry
+
+namespace HansenCograph
+
+/-- Every Hansen polytope of a cograph has at least `3^d` nonempty faces. -/
+theorem hansen_cograph_three_pow
+    (G : SimpleGraph V) (hG : IsCograph G) :
+    3 ^ (Fintype.card V + 1) ≤ hansenNonemptyFaceCount G := sorry
+
+/-- Equality in the cograph `3^d` bound holds exactly for threshold graphs. -/
+theorem hansen_cograph_three_pow_eq_iff_threshold
+    (G : SimpleGraph V) (hG : IsCograph G) :
+    hansenNonemptyFaceCount G = 3 ^ (Fintype.card V + 1) ↔
+      IsThresholdGraph G := sorry
 
 /-- Every Hansen polytope of a cograph has at least `2^d d!` full flags. -/
 theorem hansen_cograph_full_flag
