@@ -82,7 +82,7 @@ following actual command completed with exit code `0`:
 lake env lean Formalisation/HansenCograph/ProvenanceAudit.lean
 ```
 
-Each of the twenty `#print axioms` requests in that module reported exactly:
+Each of the nineteen `#print axioms` requests in that module reported exactly:
 
 ```text
 [propext, Classical.choice, Quot.sound]
@@ -93,7 +93,7 @@ transports; `qCoeff_sumFinset`; `qCoeff_joinFinset`; the cotree antiblocker
 and geometric bridge declarations; `graphRho_compl`; `graphRho_mul_le_sum`;
 `Cotree.graphRho_ge_one`; `cograph_graphRho_ge_one`;
 `hansen_cograph_mahler'`; the standard-threshold equality corollary; and the
-three public `Solution` endpoints.  In particular, the report contains no
+two public `MahlerSolution` endpoints. In particular, the report contains no
 `sorryAx` and no project-defined axiom.  The full ordered declaration list is
 kept in `HDA_PROVENANCE_EXPECTATIONS.md` and in the checked Lean source.
 

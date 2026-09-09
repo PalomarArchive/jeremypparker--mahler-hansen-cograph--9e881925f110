@@ -3,7 +3,7 @@ Copyright (c) 2026 Jeremy Parker. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeremy P Parker
 -/
-import Solution
+import MahlerSolution
 
 /-!
 # Narrow provenance audit for the Hansen-cograph endpoint
@@ -68,6 +68,5 @@ theorem hansen_cograph_mahler_eq_one_of_thresholdStandard
 #print axioms hansen_cograph_mahler_eq_one_of_thresholdStandard
 #print axioms _root_.hansen_cograph_mahler
 #print axioms _root_.hansen_cograph_mahler_eq_one_iff_threshold
-#print axioms _root_.hansen_cograph_mahler_eq_one_iff_thresholdStandard
 
 end HansenCograph

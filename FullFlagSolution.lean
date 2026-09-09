@@ -3,41 +3,31 @@ Copyright (c) 2026 Jeremy Parker. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeremy P Parker
 -/
-import Formalisation.HansenCograph.HansenPortalFlagIntervals
+import Formalisation.HansenCograph.HansenFullFlagEqualityComplete
 
 /-!
-# Solution: the full-flag portal decomposition for Hansen cographs
+# Solution: the full-flag conjecture for Hansen polytopes of cographs
 -/
 
-open SimpleGraph
+universe u
 
-universe u v
+namespace HansenCograph
 
-namespace HansenCograph.HansenCombinatorialFace
+variable {V : Type u} [Fintype V] [DecidableEq V]
 
-variable {V : Type u} {W : Type v} [Fintype V] [DecidableEq V]
-  [Fintype W] [DecidableEq W]
+/-- Every Hansen polytope of a cograph has at least `2^d d!` full flags. -/
+theorem hansen_cograph_full_flag
+    (G : SimpleGraph V) (hG : IsCograph G) :
+    2 ^ (Fintype.card V + 1) * (Fintype.card V + 1).factorial ≤
+      hansenFullFlagCount G := by
+  exact hansen_cograph_fullFlagCount_ge G hG
 
-theorem hansen_cograph_full_flag_portal_decomposition
-    (G : SimpleGraph V) :
-    hansenFullFlagCount G = 2 * hansenPositivePortalFlagCount G := by
-  exact hansenFullFlagCount_eq_two_mul_positivePortalFlagCount G
+/-- Equality in the cograph full-flag bound holds exactly for threshold graphs. -/
+theorem hansen_cograph_full_flag_eq_iff_threshold
+    (G : SimpleGraph V) (hG : IsCograph G) :
+    hansenFullFlagCount G =
+        2 ^ (Fintype.card V + 1) * (Fintype.card V + 1).factorial ↔
+      IsThresholdGraph G := by
+  exact hansen_cograph_fullFlagCount_eq_iff_isThresholdGraph_unconditional G hG
 
-theorem hansen_cograph_full_flag_interval_decomposition
-    (G : SimpleGraph V) :
-    hansenPositivePortalFlagCount G =
-      ∑ p : HansenPortal G,
-        Nat.card (Flag (Set.Iic p.1.1.1)) *
-          Nat.card (Flag (Set.Ici p.1.2.1)) := by
-  exact hansenPositivePortalFlagCount_eq_sum_intervalFlags G
-
-theorem hansen_cograph_join_portal_interval_sum_reindex
-    (A : SimpleGraph V) (B : SimpleGraph W) :
-    hansenPositivePortalFlagCount (A ⊗g B) =
-      ∑ p : HansenPortal A × HansenPortal B,
-        Nat.card (Flag (Set.Iic (joinNeutral A B p.1.1.1 p.2.1.1))) *
-          Nat.card (Flag (Set.Ici (joinRootedPos A B p.1.1.2 p.2.1.2))) := by
-  exact hansenPositivePortalFlagCount_join_eq_sum_factorPortals A B
-
-
-end HansenCograph.HansenCombinatorialFace
+end HansenCograph

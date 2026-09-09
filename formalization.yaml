@@ -1,12 +1,12 @@
 version: "v0.4"
 
 project:
-  name: "Mahler Conjecture for Hansen Polytopes of Cographs"
+  name: "Three Sharp Bounds for Hansen Polytopes of Cographs"
   description: >-
-    A Lean 4/Mathlib formalisation of a sharp Mahler-volume theorem for Hansen
-    polytopes of finite cographs. It proves that the normalized Mahler volume
-    of the Hansen polytope of a cograph is at least one, and exactly one
-    if and only if it is a threshold graph.
+    A Lean 4/Mathlib formalisation of three sharp lower bounds for Hansen
+    polytopes of finite nonempty cographs: normalized Mahler volume at least
+    one, at least 3^d nonempty faces, and at least 2^d d! full flags in
+    dimension d. In each result equality holds exactly for threshold graphs.
   authors:
     - "Jeremy P Parker"
   license: "Apache-2.0"
@@ -27,14 +27,17 @@ classification:
 
 sources:
   - title: >-
-      Original result in this formalization: the sharp Mahler inequality for
-      Hansen polytopes of cographs, with equality exactly for threshold graphs
+      Original results in this formalization: sharp Mahler-volume, face-count,
+      and full-flag bounds for Hansen polytopes of cographs, with equality
+      exactly for threshold graphs
     authors:
       - "Jeremy Parker"
     type: "original-proof"
     relationship: "other"
     note: >-
-      This entry records the declared origin of the principal theorem for Palomar provenance purposes.
+      This entry records the declared origin of the three principal theorem
+      families. Novelty has not been established by a systematic literature
+      search.
 
   - title: "Face numbers of centrally symmetric polytopes produced from split graphs"
     authors:
@@ -50,7 +53,7 @@ sources:
       Supplies the standard stable-set/twisted-prism definition of Hansen
       polytopes and proves that H(G) is a Hanner polytope if and only if G is
       a threshold graph. It discusses the Mahler conjecture but does not state
-      the cograph theorem formalized here.
+      the three cograph bounds formalized here.
 
   - title: "Ein Übertragungsprinzip für konvexe Körper"
     authors:
@@ -76,15 +79,17 @@ related_formalizations: []
 
 status:
   scope: >-
-    The project defines stable-set polytopes, Hansen polytopes, a cotree-based
-    predicate for finite cographs, a cotree-based threshold predicate, the
-    Euclidean polar, and the normalized Mahler ratio in dimension |V| + 1.
-    It proves the Mahler lower bound for Hansen polytopes of cographs and the
-    equality characterization by threshold graphs. The cotree datatype starts
+    The project defines Hansen polytopes, their normalized Mahler ratio, and a
+    finite Hansen face lattice from the signed stable-set/clique incidence
+    matrix. It proves the Mahler, 3^d nonempty-face, and 2^d d! full-flag lower
+    bounds for graphs represented by cotrees, with equality in each case
+    exactly for the cotree-based threshold graphs. The cotree datatype starts
     from a one-vertex leaf, so the null graph is outside the formalized cograph
-    and threshold-graph conventions. The project does not prove the general
-    Mahler conjecture and does not separately formalize the theory of Hanner
-    polytopes.
+    and threshold conventions. The results do not prove the corresponding
+    conjectures for arbitrary centrally symmetric polytopes. The six Challenge
+    declarations contain the deliberate `sorry` holes required of statement
+    files; the six Solution declarations and substantive development contain
+    no `sorry` or custom axioms.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms:
@@ -97,6 +102,7 @@ automation:
     - method: agent
       models:
         - "GPT-5.6 Sol"
+        - "GPT-5.6 Terra"
       framework: "ChatGPT"
       tool_setup: >-
         Multiple sessions through ChatGPT and Codex designing the overall structure and proving individual sections.
@@ -114,7 +120,7 @@ alignment:
   statements:
     - source: "Original result: Mahler inequality for Hansen polytopes of cographs"
       lean: "hansen_cograph_mahler"
-      module: "Challenge"
+      module: "MahlerChallenge"
       status: "proved"
       note: >-
         For a finite graph G represented by a cotree, proves
@@ -123,13 +129,45 @@ alignment:
 
     - source: "Original result: equality characterization"
       lean: "hansen_cograph_mahler_eq_one_iff_threshold"
-      module: "Challenge"
+      module: "MahlerChallenge"
       status: "proved"
       note: >-
         Under the same cograph hypothesis, characterizes equality in the
         normalized Mahler bound by the cotree-based threshold-graph predicate.
 
+    - source: "Original result: 3^d nonempty-face inequality"
+      lean: "HansenCograph.hansen_cograph_three_pow"
+      module: "ThreeDChallenge"
+      status: "proved"
+      note: >-
+        In dimension d = |V| + 1, the signed stable-set/clique incidence face
+        lattice of a finite cograph has at least 3^d nonempty faces.
+
+    - source: "Original result: sharpness of the 3^d bound"
+      lean: "HansenCograph.hansen_cograph_three_pow_eq_iff_threshold"
+      module: "ThreeDChallenge"
+      status: "proved"
+      note: >-
+        Characterizes equality in the 3^d nonempty-face bound exactly by the
+        cotree-based threshold-graph predicate.
+
+    - source: "Original result: 2^d d! full-flag inequality"
+      lean: "HansenCograph.hansen_cograph_full_flag"
+      module: "FullFlagChallenge"
+      status: "proved"
+      note: >-
+        In dimension d = |V| + 1, the signed stable-set/clique incidence face
+        lattice of a finite cograph has at least 2^d d! maximal chains.
+
+    - source: "Original result: sharpness of the full-flag bound"
+      lean: "HansenCograph.hansen_cograph_full_flag_eq_iff_threshold"
+      module: "FullFlagChallenge"
+      status: "proved"
+      note: >-
+        Characterizes equality in the 2^d d! full-flag bound exactly by the
+        cotree-based threshold-graph predicate.
+
 acknowledgements: >-
   The formalization uses Mathlib. Palomar's public submission policy and
   PalomarTemplate were used to structure the project metadata. ChatGPT
-  (GPT-5.6 Sol) assisted with statement and metadata review.
+  (GPT-5.6 Sol and GPT-5.6 Terra) assisted with statement and metadata review.

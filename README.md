@@ -1,25 +1,34 @@
 # Three sharp results for Hansen polytopes of cographs
 
 This repository formalizes three sharp lower bounds for Hansen polytopes of
-finite nonempty cographs:
+finite nonempty cographs. In every case equality holds exactly for threshold
+graphs:
 
-- the normalized Mahler volume is at least that of the cube;
-- the number of nonempty faces is at least `3^d`; and
-- the number of full flags is at least `2^d d!`.
+- normalized Mahler volume is at least `1`;
+- the number of nonempty faces in dimension `d` is at least `3^d`;
+- the number of full flags in dimension `d` is at least `2^d d!`.
 
-In each result equality is attained exactly by threshold graphs.  The Mahler
-and `3^d` pairs now have standalone Mathlib-only Challenge surfaces and
-separate comparator configurations.  The full-flag pair also compiles and has
-a dedicated comparator configuration, but its honest Challenge statement
-currently reaches the project-specific Hansen face/incidence/join development;
-extracting that API into a strict Palomar Challenge surface remains a separate
-packaging task.  See `FORMALISATION_PLAN.md` for the proof-development status.
+## Palomar / Comparator entries
 
-`comparator.json` selects the Mahler pair.  `comparator-3d.json` selects the
-standalone `ThreeDChallenge`/`ThreeDSolution` pair, and
-`comparator-fullflag.json` records the corresponding full-flag pair for local
-comparison.  The theorem-specific files are `Mahler*`, `ThreeD*`, and
-`FullFlag*`.
+Each result has a small, standalone, Mathlib-only Challenge module and a
+separate proved Solution module. Each pair advertises exactly two declarations:
+the inequality and its sharp equality characterization.
 
-The formalized proof was written mostly by GPT-5.6.  The repository also
-contains some results by Jonathan Ho taken from Lean Pool.
+| Result | Challenge | Solution | Comparator configuration |
+| --- | --- | --- | --- |
+| Mahler | `MahlerChallenge.lean` | `MahlerSolution.lean` | `comparator.json` |
+| `3^d` | `ThreeDChallenge.lean` | `ThreeDSolution.lean` | `comparator-3d.json` |
+| Full flags | `FullFlagChallenge.lean` | `FullFlagSolution.lean` | `comparator-fullflag.json` |
+
+The `3^d` and full-flag statement files define the finite Hansen face lattice
+directly from the signed stable-set/clique vertex-facet incidence matrix. This
+keeps their trusted statement surfaces independent of the proof development.
+The Solution modules import the full formalization and prove declarations with
+exactly the same names and types.
+
+The cotree datatype starts from a one-vertex leaf, so the cograph hypotheses
+here exclude the null graph. The complete proof development is under
+`Formalisation/HansenCograph/`.
+
+The formalized proof was written mostly with GPT-5.6 assistance. The repository
+also contains some results by Jonathan Ho taken from Lean Pool.

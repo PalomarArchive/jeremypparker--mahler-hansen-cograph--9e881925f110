@@ -31,9 +31,8 @@ import Formalisation.HansenCograph.ShufflePathExact
 # Formalisation library root
 
 The public library root exports the kernel-checked cograph Mahler development,
-the realized cotree `3^d` face-count theorem, and the checked full-flag
-interval, portal-polynomial, beta-normalization, and normalized-correlation
-layers, together with exact shuffle-path enumeration and exact maximal-chain
-classification for finite product orders.  The challenge/solution entry
-points remain explicit imports until their geometric endpoint is complete.
+the realized cotree `3^d` face-count theorem, and the sharp cograph full-flag
+bound and equality characterization, together with their supporting finite
+face-lattice, portal-polynomial, exact shuffle, and maximal-chain theory. The
+three Palomar Challenge/Solution pairs remain separate public entry points.
 -/

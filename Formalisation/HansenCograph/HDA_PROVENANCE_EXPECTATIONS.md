@@ -41,12 +41,11 @@ the earlier stale-olean output.
 17. `hansen_cograph_mahler_eq_one_of_thresholdStandard`
 18. `_root_.hansen_cograph_mahler`
 19. `_root_.hansen_cograph_mahler_eq_one_iff_threshold`
-20. `_root_.hansen_cograph_mahler_eq_one_iff_thresholdStandard`
 
 The first two are independent witness-transport checks.  Items 3--4 are the
 operation-kernel dependencies.  Items 5--11 are the cotree antiblocker and
 geometric bridge.  Items 12--16 are the cotree graph-ratio route.  Items
-17--20 are the advertised equality and public-solution endpoints.
+17--19 are the advertised equality and public-solution endpoints.
 
 ## Acceptance criterion
 
